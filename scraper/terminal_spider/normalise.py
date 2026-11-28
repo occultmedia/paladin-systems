@@ -87,7 +87,7 @@ DISTRICT_ALIASES = {
     "weststraat": "Oranjestad", "pos abou": "Eagle Beach", "pos abao": "Eagle Beach", "sero pita": "Paradera",
     "seroe pita": "Paradera", "rooi santo": "Noord", "opal": "Noord", "nanki beach": "San Nicolas",
     "rodgers beach": "San Nicolas", "rodger's beach": "San Nicolas", "baby beach": "San Nicolas",
-    "sta cruz": "Santa Cruz", "sta. cruz": "Santa Cruz", "bakval": "Malmok",
+    "sta cruz": "Santa Cruz", "sta. cruz": "Santa Cruz", "st. cruz": "Santa Cruz", "st cruz": "Santa Cruz", "bakval": "Malmok",
     # neighbourhoods and the district they belong to, as Aruba's listing sites file them
     "calbas": "Noord", "calabas": "Noord", "kamay": "Noord", "koyari": "Noord", "boegeroei": "Noord",
     "casibari": "Paradera", "papaya": "Paradera", "cashero": "Santa Cruz", "macuarima": "Santa Cruz",

@@ -9,6 +9,7 @@ export const PHOTO_HOSTS = [
   { hostname: "www.coldwellbanker.aw", pathname: "/images/listing_photos/**" },
   { hostname: "mpgaruba.com", pathname: "/storage/app/uploads/public/**" },
   { hostname: "www.bhhsaruba.com", pathname: "/storage/app/uploads/public/**" },
+  { hostname: "static.wixstatic.com", pathname: "/media/**" }, // C&C Real Estate (a Wix site)
   // Not weichertaruba.com: its Cloudflare refuses Vercel's resizer (HTTP 502), so its
   // photos load directly; the spider picks WordPress's own resized copy instead.
 ] as const;
