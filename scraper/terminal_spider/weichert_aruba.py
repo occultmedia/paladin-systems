@@ -99,6 +99,9 @@ class WeichertArubaSpider(BaseSpider):
     agency_name = "Weichert Aruba Realty"
     website = "https://www.weichertaruba.com"
     logo_url = "https://www.weichertaruba.com/wp-content/uploads/2026/02/Weichert-favicon.png"
+    # Houzez sites differ only in these (IdRealtyArubaSpider sets its own)
+    api = API
+    placeholder_photo = "Weichert-favicon.png"  # what og:image falls back to when a listing has no photo
     start_urls = [f"{API}/properties?per_page=100&page=1"]
     min_delay = 4.0
 
@@ -117,11 +120,11 @@ class WeichertArubaSpider(BaseSpider):
 
     async def prepare(self) -> None:
         for tax in TAXONOMIES:
-            page = await self.load(f"{API}/{tax}?per_page=100&_fields=id,name")
+            page = await self.load(f"{self.api}/{tax}?per_page=100&_fields=id,name")
             self.names[tax] = {t["id"]: t["name"] for t in self._json(page)} if page else {}
             if not page:
                 self._miss(f"{tax} names")
-        page = await self.load(f"{API}/agents?per_page=100")
+        page = await self.load(f"{self.api}/agents?per_page=100")
         for a in self._json(page) if page else []:
             m = a.get("agent_meta") or {}
             first = lambda k: clean((m.get(k) or [""])[0]) or None  # noqa: E731
@@ -161,10 +164,12 @@ class WeichertArubaSpider(BaseSpider):
         if self._index_size < 100:
             return None
         self._index_page += 1
-        return f"{API}/properties?per_page=100&page={self._index_page}"
+        return f"{self.api}/properties?per_page=100&page={self._index_page}"
 
     def is_closed(self, card: dict[str, Any]) -> bool:
-        return "Sold" in self._names("property_label", {"property_label": card["terms"].get("property_label")})
+        terms = card["terms"]
+        return "sold" in [n.lower() for n in [*self._names("property_label", {"property_label": terms.get("property_label")}),
+                                              *self._names("property_status", {"property_status": terms.get("property_status")})]]
 
     def _names(self, tax: str, item: dict[str, Any]) -> list[str]:
         return [self.names.get(tax, {}).get(i, "") for i in item.get(tax) or []]
@@ -183,7 +188,7 @@ class WeichertArubaSpider(BaseSpider):
             ids = sorted({i for it in self.items.values() for i in (self._first_photo_id(it), it.get("featured_media")) if i})
             for n in range(0, len(ids), 100):
                 chunk = ",".join(map(str, ids[n : n + 100]))
-                page = await super().load(f"{API}/media?include={chunk}&per_page=100&_fields=id,source_url,media_details")
+                page = await super().load(f"{self.api}/media?include={chunk}&per_page=100&_fields=id,source_url,media_details")
                 for m in self._json(page) if page else []:
                     sizes = (m.get("media_details") or {}).get("sizes") or {}
                     self.media[m["id"]] = (sizes.get("medium_large") or sizes.get("large") or sizes.get("full") or {}).get("source_url") or m.get("source_url") or ""  # 768 px wide
@@ -196,9 +201,10 @@ class WeichertArubaSpider(BaseSpider):
         types = [t for t in self._names("property_type", it) if t]
         if any("rent" in s for s in statuses):
             return {"skip": f"status {', '.join(statuses)}"}
+        lab = [l.lower() for l in labels]
         status = (
-            "Sold" if "Sold" in labels
-            else "Under contract" if "under contract" in statuses
+            "Sold" if "sold" in lab or "sold" in statuses  # Weichert marks it with a label, ID Realty with a status
+            else "Under contract" if "under contract" in statuses or any(l in ("in process", "on hold", "under contract") for l in lab)
             else "For sale" if not statuses or any(s in FOR_SALE for s in statuses)  # pre-construction has no status
             else None
         )
@@ -234,7 +240,7 @@ class WeichertArubaSpider(BaseSpider):
 
         photo = page.attr('meta[property="og:image"]', "content")
         resized = self.media.get(it.get("featured_media") or 0) or self.media.get(self._first_photo_id(it) or 0) or None
-        if not photo or photo.endswith("Weichert-favicon.png"):
+        if not photo or photo.endswith(self.placeholder_photo):
             photo = resized
         elif not re.search(r"-\d+x\d+(-\d+)?\.\w+$", photo) and resized:
             # an original upload (one was 6.8 MB): WordPress's own 768 px copy instead.

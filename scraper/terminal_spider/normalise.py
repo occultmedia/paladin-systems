@@ -49,7 +49,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
-from .colisting import named_home, named_pairs, same_home, why_not
+from .colisting import named_home, named_pairs, same_home, unit_pairs, why_not
 from .parsing import clean, parse_number
 
 log = logging.getLogger("terminal_spider.normalise")
@@ -697,7 +697,7 @@ class Normaliser:
                 m = keeper_of[m["id"]]
             return m
 
-        for a, b in named_pairs(masters):
+        for a, b in [*named_pairs(masters), *unit_pairs(masters)]:
             a, b = root(a), root(b)
             if a["id"] == b["id"]:
                 continue

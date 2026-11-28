@@ -37,6 +37,7 @@ and districts when all of these hold:
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 AREA_TOLERANCE = 0.07
@@ -55,16 +56,16 @@ def why_not(a: dict[str, Any], b: dict[str, Any], *, pins_exact: bool) -> str | 
     """None when the two rows pass the check, else the first reason they do not."""
     from .normalise import PLACE_WORDS, distance_m, project_key, unit_tokens
 
-    if (a.get("district") or "").strip().lower() != (b.get("district") or "").strip().lower():
-        return "district"
     for k in ("bedrooms", "bathrooms"):
         x, y = a.get(k), b.get(k)
         if (x is None) != (y is None) or (x is not None and float(x) != float(y)):
             return k
-    ua, ub = unit_tokens(a.get("asset_name") or ""), unit_tokens(b.get("asset_name") or "")
-    same_project = bool((project_key(a.get("asset_name") or "") & project_key(b.get("asset_name") or "")) - PLACE_WORDS)
-    if ua and ua == ub and same_project and _close(a.get("asking_price_usd"), b.get("asking_price_usd"), UNIT_PRICE_TOLERANCE):
-        return None  # the same unit of the same development (the exception above)
+    if same_unit(a, b):
+        # the same unit of the same development (the exception above), whatever district each
+        # agency files it under ("Eagle Beach" at RE/MAX, "Noord" at ID Realty for The Reef 2B)
+        return None
+    if (a.get("district") or "").strip().lower() != (b.get("district") or "").strip().lower():
+        return "district"
     if a.get("built_sqft") and b.get("built_sqft"):
         if not _close(a["built_sqft"], b["built_sqft"], AREA_TOLERANCE):
             return "built size"
@@ -79,6 +80,39 @@ def why_not(a: dict[str, Any], b: dict[str, Any], *, pins_exact: bool) -> str | 
         if distance_m(a["lat"], a["lng"], b["lat"], b["lng"]) <= PIN_METRES:
             return None
     return "price and pin"
+
+
+def same_unit(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """The same unit number in the same development, the same bedrooms and bathrooms, asking prices within 3%."""
+    from .normalise import PLACE_WORDS, project_key, unit_tokens
+
+    for k in ("bedrooms", "bathrooms"):
+        x, y = a.get(k), b.get(k)
+        if (x is None) != (y is None) or (x is not None and float(x) != float(y)):
+            return False
+    ua, ub = unit_numbers(a.get("asset_name") or ""), unit_numbers(b.get("asset_name") or "")
+    words = lambda m: project_key(ROOMS.sub(" ", m.get("asset_name") or "")) - PLACE_WORDS - NOT_PROJECT  # noqa: E731
+    same_project = bool(words(a) & words(b))
+    return bool(ua) and ua == ub and same_project and _close(a.get("asking_price_usd"), b.get("asking_price_usd"), UNIT_PRICE_TOLERANCE)
+
+
+# "2 Bedroom", "3-bedroom", "2BR": what a flat has, not which flat it is
+ROOMS = re.compile(r"\b\d+\s*-?\s*(?:bed(?:room)?s?|br|bath(?:room)?s?|ba)\b", re.I)
+NOT_PROJECT = {"bedroom", "bedrooms", "bathroom", "bathrooms", "modern", "loft", "townhouse", "penthouse", "studio", "type", "model"}
+
+
+def unit_numbers(name: str) -> set[str]:
+    """
+    Unit numbers that identify one flat: "The Reef 2B" -> {"2b"}, "Waykiri C-08" -> {"c8"},
+    "Oasis Unit 22" -> {"22"}. A bare number counts only after "unit", "#", "apt" or "nr":
+    "Atlantic 360" is a building and "2 Bedroom Condo" a size, not a unit.
+    """
+    from .normalise import unit_tokens
+
+    clean_name = ROOMS.sub(" ", name)
+    lettered = {t for t in unit_tokens(clean_name) if re.search(r"[a-z]", t)}
+    numbered = {re.sub(r"^0+", "", n) for n in re.findall(r"(?:\bunit|#|\bapt\.?|\bnr\.?)\s*#?\s*(\d{1,4})\b", clean_name, re.I)}
+    return lettered | numbered
 
 
 def same_home(a: dict[str, Any], b: dict[str, Any], *, pins_exact: bool) -> bool:
@@ -137,6 +171,19 @@ def named_home(a: dict[str, Any], a_agency: str, b: dict[str, Any], masters: lis
         ):
             return False
     return True
+
+
+def unit_pairs(masters: list[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """Every pair of listings from different agencies that are the same unit (for folding older duplicates)."""
+    from .normalise import UNIT_TYPES, unit_tokens
+
+    flats = [m for m in masters if m.get("property_type") in UNIT_TYPES and unit_tokens(m.get("asset_name") or "")]
+    out = []
+    for i, a in enumerate(flats):
+        for b in flats[i + 1:]:
+            if a.get("agency_id") != b.get("agency_id") and same_unit(a, b):
+                out.append((a, b))
+    return out
 
 
 def named_pairs(masters: list[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
