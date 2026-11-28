@@ -194,17 +194,36 @@ function IndexPane({ data }: { data: PreviewData }) {
 }
 
 
-/** Asking price over time: a step line over a lime wash, a marker per price event, today's estimate dashed. */
+/**
+ * Asking price over time: a thin step line over a soft lime wash, a small
+ * marker per price event, today's estimate as a fine dashed line. Drawn at
+ * the pane's real pixel size, so lines stay 1.5 px and text stays small
+ * whatever the screen width.
+ */
 function PriceChart({ f }: { f: PreviewData["featured"] }) {
-  const W = 640;
-  const H = 200;
-  const pad = { l: 10, r: 58, t: 28, b: 24 };
-  const pw = W - pad.l - pad.r;
-  const ph = H - pad.t - pad.b;
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setSize({ w: Math.round(r.width), h: Math.round(r.height) });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const W = size?.w ?? 0;
+  const H = size?.h ?? 0;
+  const pad = { l: 8, r: 52, t: 26, b: 22 };
+  const pw = Math.max(1, W - pad.l - pad.r);
+  const ph = Math.max(1, H - pad.t - pad.b);
   const X = (x: number) => pad.l + x * pw;
   const Y = (y: number) => pad.t + (1 - y) * ph;
   const pts = f.chart.points;
-  // a step line: the price holds until it changes, then runs on to today
   let line = "";
   pts.forEach((p, i) => {
     line += i === 0 ? `M${X(p.x)},${Y(p.y)}` : `H${X(p.x)}V${Y(p.y)}`;
@@ -213,78 +232,85 @@ function PriceChart({ f }: { f: PreviewData["featured"] }) {
   const area = pts.length ? `${line}V${pad.t + ph}H${X(pts[0].x)}Z` : "";
   const estY = Y(f.estimate[1]);
   const last = pts[pts.length - 1];
+  const clampX = (x: number) => Math.min(Math.max(x, pad.l + 34), W - pad.r - 34);
+
   return (
     <div className="mt-3 flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-zinc-500">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-3.5 rounded bg-zinc-950" /> Asking price
+          <span className="h-px w-3.5 bg-zinc-950" /> Asking price
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-0 w-3.5 border-t-2 border-dashed" style={{ borderColor: UP }} /> Est. market value today
+          <span className="h-0 w-3.5 border-t border-dashed" style={{ borderColor: UP }} /> Est. market value today
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-2 rounded-full border-2 border-zinc-950 bg-white" /> Price change
+          <span className="size-1.5 rounded-full border border-zinc-950 bg-white" /> Price change
         </span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="mt-2 min-h-0 w-full flex-1" role="img" aria-label="Asking price over time and today's estimated market value">
-        <defs>
-          <linearGradient id="hist-wash" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ACFA68" stopOpacity="0.45" />
-            <stop offset="1" stopColor="#ACFA68" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {f.chart.ticks.map((t) => (
-          <g key={t.label}>
-            <line x1={pad.l} x2={W - pad.r} y1={Y(t.y)} y2={Y(t.y)} stroke="#EEEEF0" />
-            <text x={W - pad.r + 8} y={Y(t.y) + 3.5} fontSize="10" fill="#A1A1AA">{t.label}</text>
-          </g>
-        ))}
-        {f.chart.months.map((m) => (
-          <text key={m.label + m.x} x={X(m.x)} y={H - 8} fontSize="10" fill="#A1A1AA" textAnchor="middle">{m.label}</text>
-        ))}
-        <motion.path d={area} fill="url(#hist-wash)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.6 }} />
-        <motion.path
-          d={line}
-          fill="none"
-          stroke="#0A0A0A"
-          strokeWidth={2.4}
-          strokeLinejoin="round"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 1.3, ease: "easeOut", delay: 0.15 }}
-        />
-        {/* today's estimate */}
-        <line x1={pad.l} x2={W - pad.r} y1={estY} y2={estY} stroke={UP} strokeWidth={1.6} strokeDasharray="5 5" />
-        <g transform={`translate(${pad.l + 4}, ${estY + 5})`}>
-          <rect x={0} y={0} width={108} height={16} rx={8} fill="#E8F6EE" />
-          <text x={54} y={11} fontSize="9.5" fontWeight="600" fill={UP} textAnchor="middle">Est. today {f.marketLabel}</text>
-        </g>
-        {pts.map((p, i) => {
-          const cx = X(p.x);
-          const cy = Y(p.y);
-          const label = p.pct === null ? "Listed" : `${p.pct > 0 ? "+" : "−"}${Math.abs(p.pct).toFixed(1)}%`;
-          const color = p.pct === null ? "#52525B" : p.pct < 0 ? DOWN : UP;
-          return (
-            <motion.g key={i} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + i * 0.25, duration: 0.4 }}>
-              <circle cx={cx} cy={cy} r={5} fill="#FFFFFF" stroke="#0A0A0A" strokeWidth={2.2} />
-              <text x={Math.min(Math.max(cx, pad.l + 30), W - pad.r - 30)} y={cy - 12} fontSize="10" textAnchor="middle">
-                <tspan fill="#71717A">{p.date} · </tspan>
-                <tspan fill={color} fontWeight="600">{label}</tspan>
-              </text>
-              <text x={Math.min(Math.max(cx, pad.l + 30), W - pad.r - 30)} y={cy + 19} fontSize="10.5" fontWeight="700" fill="#0A0A0A" textAnchor="middle">{p.price}</text>
-            </motion.g>
-          );
-        })}
-        {last && (
-          <g>
-            <circle cx={X(1)} cy={Y(last.y)} r={4} fill="#ACFA68" stroke="#0A0A0A" strokeWidth={1.5} />
-            <circle cx={X(1)} cy={Y(last.y)} r={4} fill="none" stroke="#ACFA68" strokeWidth={2}>
-              <animate attributeName="r" values="4;11;4" dur="2.4s" repeatCount="indefinite" />
-              <animate attributeName="opacity" values="0.9;0;0.9" dur="2.4s" repeatCount="indefinite" />
-            </circle>
-          </g>
+      <div ref={box} className="relative mt-2 min-h-[150px] flex-1">
+        {size && W > 0 && H > 0 && (
+          <svg width={W} height={H} className="absolute inset-0" role="img" aria-label="Asking price over time and today's estimated market value">
+            <defs>
+              <linearGradient id="hist-wash" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#ACFA68" stopOpacity="0.28" />
+                <stop offset="1" stopColor="#ACFA68" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {f.chart.ticks.map((t) => (
+              <g key={t.label}>
+                <line x1={pad.l} x2={W - pad.r} y1={Y(t.y)} y2={Y(t.y)} stroke="#F1F1F3" strokeWidth={1} />
+                <text x={W - pad.r + 8} y={Y(t.y) + 3} fontSize={9.5} fill="#A1A1AA">{t.label}</text>
+              </g>
+            ))}
+            {f.chart.months.map((m) => (
+              <text key={m.label + m.x} x={X(m.x)} y={H - 6} fontSize={9.5} fill="#A1A1AA" textAnchor="middle">{m.label}</text>
+            ))}
+            <motion.path d={area} fill="url(#hist-wash)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.6 }} />
+            <motion.path
+              d={line}
+              fill="none"
+              stroke="#0A0A0A"
+              strokeWidth={1.5}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 1.3, ease: "easeOut", delay: 0.15 }}
+            />
+            {/* today's estimate */}
+            <line x1={pad.l} x2={W - pad.r} y1={estY} y2={estY} stroke={UP} strokeWidth={1} strokeDasharray="3 4" />
+            <g transform={`translate(${pad.l + 2}, ${estY + 6})`}>
+              <rect x={0} y={0} width={96} height={15} rx={7.5} fill="#EEF8F1" />
+              <text x={48} y={10.5} fontSize={9} fontWeight={600} fill={UP} textAnchor="middle">Est. today {f.marketLabel}</text>
+            </g>
+            {pts.map((p, i) => {
+              const cx = X(p.x);
+              const cy = Y(p.y);
+              const label = p.pct === null ? "Listed" : `${p.pct > 0 ? "+" : "−"}${Math.abs(p.pct).toFixed(1)}%`;
+              const color = p.pct === null ? "#71717A" : p.pct < 0 ? DOWN : UP;
+              return (
+                <motion.g key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 + i * 0.25, duration: 0.4 }}>
+                  <circle cx={cx} cy={cy} r={3.2} fill="#FFFFFF" stroke="#0A0A0A" strokeWidth={1.4} />
+                  <text x={clampX(cx)} y={cy - 9} fontSize={9.5} textAnchor="middle">
+                    <tspan fill="#A1A1AA">{p.date} · </tspan>
+                    <tspan fill={color} fontWeight={600}>{label}</tspan>
+                  </text>
+                  <text x={clampX(cx)} y={cy + 15} fontSize={10} fontWeight={600} fill="#18181B" textAnchor="middle">{p.price}</text>
+                </motion.g>
+              );
+            })}
+            {last && (
+              <g>
+                <circle cx={X(1)} cy={Y(last.y)} r={3} fill="#ACFA68" stroke="#0A0A0A" strokeWidth={1.2} />
+                <circle cx={X(1)} cy={Y(last.y)} r={3} fill="none" stroke="#ACFA68" strokeWidth={1.2}>
+                  <animate attributeName="r" values="3;9;3" dur="2.4s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="0.9;0;0.9" dur="2.4s" repeatCount="indefinite" />
+                </circle>
+              </g>
+            )}
+          </svg>
         )}
-      </svg>
+      </div>
     </div>
   );
 }
