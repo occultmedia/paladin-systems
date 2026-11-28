@@ -6,6 +6,7 @@ selectors, and add the class to SPIDERS below. Nothing else changes.
 """
 
 from .all_property_aruba import AllPropertyArubaSpider
+from .altovista_aruba import AltoVistaArubaSpider
 from .bhhs_aruba import BhhsArubaSpider
 from .bold_aruba import BoldArubaSpider
 from .ccre_aruba import CcreArubaSpider
@@ -26,6 +27,7 @@ SPIDERS: dict[str, type[BaseSpider]] = {
     MpgArubaSpider.agency_id: MpgArubaSpider,
     BhhsArubaSpider.agency_id: BhhsArubaSpider,
     CcreArubaSpider.agency_id: CcreArubaSpider,
+    AltoVistaArubaSpider.agency_id: AltoVistaArubaSpider,
 }
 
-__all__ = ["SPIDERS", "AllPropertyArubaSpider", "BhhsArubaSpider", "BoldArubaSpider", "BaseSpider", "CcreArubaSpider", "ColdwellBankerArubaSpider", "KWArubaSpider", "MpgArubaSpider", "RemaxArubaSpider", "SiteBlockedError", "SpiderStats", "WeichertArubaSpider"]
+__all__ = ["SPIDERS", "AllPropertyArubaSpider", "AltoVistaArubaSpider", "BhhsArubaSpider", "BoldArubaSpider", "BaseSpider", "CcreArubaSpider", "ColdwellBankerArubaSpider", "KWArubaSpider", "MpgArubaSpider", "RemaxArubaSpider", "SiteBlockedError", "SpiderStats", "WeichertArubaSpider"]
