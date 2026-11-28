@@ -138,6 +138,8 @@ class AltoVistaArubaSpider(BaseSpider):
         title = clean(page.text("h1") or (lines[lines.index("Google Map") + 1] if "Google Map" in lines and lines.index("Google Map") + 1 < len(lines) else None))
         if not title:
             self._miss("title")
+        if re.search(r"cura[cç]ao|bonaire|sint maarten|st\.? maarten", f"{title or ''} {facts.get('location') or ''}", re.I):
+            return {"skip": "not in Aruba"}  # e.g. "Laman Resort in Curacao at Jan Thiel"
         price_text = facts.get("price") or ""
         if not re.search(r"\d", price_text):
             return {"skip": f"no price ({price_text or 'none'})"}
@@ -181,7 +183,29 @@ class AltoVistaArubaSpider(BaseSpider):
                 pool = "Shared pool"
             elif POOL_PRIVATE.search(text):
                 pool = "Private pool"
-        area = facts.get("location") or facts.get("neighborhood")
+        # the Location field is sometimes a phrase ("Along an asphalt road"): keep it only when it names a known place,
+        # else leave the district to the map pin
+        from .normalise import DISTRICT_ALIASES, DISTRICT_CENTERS, distance_m
+
+        places = [*DISTRICT_ALIASES, *(n.lower() for n in DISTRICT_CENTERS)]
+        area = None
+        for raw_area in (facts.get("location"), facts.get("neighborhood"), facts.get("street"), title, text[:600]):
+            low = (raw_area or "").lower()
+            hit = next((p for p in places if re.search(rf"\b{re.escape(p)}\b", low)), None)
+            if hit:
+                area = hit
+                break
+
+        # The site's pin is sometimes a placeholder (three listings in Malmok, Oranjestad and
+        # Eagle Beach share one point near Santa Cruz): drop a pin far from the place it names.
+        lat = float(lat_m.group(1)) if lat_m else None
+        lng = float(lng_m.group(1)) if lng_m else None
+        if lat is not None and lng is not None and area:
+            district = DISTRICT_ALIASES.get(area) or next((n for n in DISTRICT_CENTERS if n.lower() == area), None)
+            centre = DISTRICT_CENTERS.get(district or "")
+            if centre and distance_m(lat, lng, *centre) > 5000:
+                self._miss("pin far from its district")
+                lat, lng = None, None
         return {
             "source_url": card["source_url"],
             "source_listing_id": facts.get("listing id") or card.get("listing_id"),
@@ -200,8 +224,8 @@ class AltoVistaArubaSpider(BaseSpider):
             "raw_description": text or None,
             "raw_agent": None,  # the site lists the office, not an agent per listing
             "raw_photos": [photo] if photo else [],
-            "raw_lat": float(lat_m.group(1)) if lat_m else None,
-            "raw_lng": float(lng_m.group(1)) if lng_m else None,
+            "raw_lat": lat,
+            "raw_lng": lng,
             "extra": {"tags": tags, "facts": facts, "type": raw_type, "features": {"pool": "Yes", "pool type": pool} if pool else {}},
         }
 

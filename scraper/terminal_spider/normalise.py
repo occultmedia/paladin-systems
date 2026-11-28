@@ -89,9 +89,9 @@ DISTRICT_ALIASES = {
     "rodgers beach": "San Nicolas", "rodger's beach": "San Nicolas", "baby beach": "San Nicolas",
     "sta cruz": "Santa Cruz", "sta. cruz": "Santa Cruz", "st. cruz": "Santa Cruz", "st cruz": "Santa Cruz", "bakval": "Malmok",
     # neighbourhoods and the district they belong to, as Aruba's listing sites file them
-    "calbas": "Noord", "calabas": "Noord", "kamay": "Noord", "koyari": "Noord", "boegeroei": "Noord",
+    "calbas": "Noord", "calabas": "Noord", "kamay": "Noord", "koyari": "Noord", "boegeroei": "Noord", "boegoeroei": "Noord",
     "casibari": "Paradera", "papaya": "Paradera", "cashero": "Santa Cruz", "macuarima": "Santa Cruz",
-    "sabanilla abou": "Santa Cruz", "san fuego": "Santa Cruz", "sero alejandro": "Savaneta",
+    "sabanilla abou": "Santa Cruz", "san fuego": "Santa Cruz", "sero alejandro": "Savaneta", "morgenster": "Santa Cruz", "druif": "Eagle Beach", "hooiberg": "Paradera", "verano": "Paradera", "pavia": "Paradera", "divi village": "Eagle Beach", "palm aruba": "Palm Beach",
     "sabana basora": "Savaneta", "modanza": "Oranjestad", "primavera": "Oranjestad", "rooi afo": "Oranjestad",
     "sero blanco": "Oranjestad", "solito": "Oranjestad", "mahuma": "Oranjestad",
 }
@@ -164,6 +164,14 @@ def approx_pin(district: str, key: str) -> tuple[float, float]:
     a = (h % 1000) / 1000 * math.tau
     r = 0.002 + ((h >> 10) % 100) / 100 * 0.003
     return lat + math.sin(a) * r, lng + math.cos(a) * r * 0.6
+
+
+def approx_pin_at(lat: float, lng: float, key: str) -> tuple[float, float]:
+    """No pin on the page but a known place: a stable spot within ~150 m of it, so listings there do not stack."""
+    h = int(hashlib.sha1(key.encode()).hexdigest()[:8], 16)
+    a = (h % 1000) / 1000 * math.tau
+    r = 0.0004 + ((h >> 10) % 100) / 100 * 0.0010
+    return lat + math.sin(a) * r, lng + math.cos(a) * r
 
 
 def in_aruba(lat: Any, lng: Any) -> bool:
@@ -317,9 +325,26 @@ def read_raw(raw: dict[str, Any]) -> Fields:
 
     lat, lng = raw.get("raw_lat"), raw.get("raw_lng")
     district = district_of(raw.get("raw_district"), lat, lng, desc)
+    if district not in DISTRICT_CENTERS:
+        # the agency gave no usable area ("Aruba"): an area named in the address or title ("Palm Aruba Condo")
+        for text in (raw.get("raw_address"), title):
+            named = district_of(text, None, None)
+            if named in DISTRICT_CENTERS:
+                district = named
+                break
     pin_exact = printed_pin(lat, lng)
     if not pin_exact:
-        lat, lng = approx_pin(district, raw["source_url"])
+        # No pin of its own: the neighbourhood or street it names (gazetteer.py), else its district centre.
+        from .gazetteer import find as find_place
+
+        place = find_place(raw.get("raw_address"), raw.get("raw_district"), title)  # the street first, then the area
+        stated = district in DISTRICT_CENTERS
+        if place and (not stated or distance_m(place["lat"], place["lng"], *DISTRICT_CENTERS[district]) <= 6000):
+            lat, lng = approx_pin_at(place["lat"], place["lng"], raw["source_url"])
+            if not stated:
+                district = place["district"]
+        else:
+            lat, lng = approx_pin(district, raw["source_url"])
 
     tenure, lease_left = tenure_of(title, desc)
     status = STATUS_MAP.get((raw.get("raw_status") or "for sale").strip().lower(), "For sale")
