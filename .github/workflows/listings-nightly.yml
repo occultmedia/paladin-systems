@@ -6,6 +6,8 @@
 # Repository secrets (Settings → Secrets and variables → Actions), required:
 #   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 # Without them the job fails with a clear message (it does not skip silently).
+# Optional: ANTHROPIC_API_KEY, so Claude writes the nightly market report
+# (without it a computed report from the same facts is saved).
 #
 # Each site is read politely, one page at a time at its own pace (robots.txt and
 # Crawl-delay honoured, see scraper/terminal_spider/base.py); a site that shows a
@@ -45,6 +47,7 @@ jobs:
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -55,7 +58,7 @@ jobs:
           cache-dependency-path: scraper/requirements.txt
       - name: Install
         # no browser: none of the agency spiders needs one
-        run: pip install "httpx[http2]" beautifulsoup4 lxml supabase python-dotenv
+        run: pip install "httpx[http2]" beautifulsoup4 lxml supabase python-dotenv anthropic
       - name: Check secrets
         if: ${{ !inputs.dry_run }}
         run: |
@@ -65,3 +68,7 @@ jobs:
           fi
       - name: Index the agencies and update the market
         run: python -m terminal_spider ${{ inputs.agencies }} ${{ inputs.dry_run && '--dry-run --out /tmp/dry.json' || '' }}
+      - name: Write the AI market report
+        # after the market update, so it reads tonight's listings; a failure here never loses the listings
+        if: ${{ !inputs.dry_run && !cancelled() }}
+        run: python -m terminal_spider.market_report

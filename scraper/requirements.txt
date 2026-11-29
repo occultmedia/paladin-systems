@@ -8,3 +8,6 @@ pypdf>=5.0              # notary auctions: reads auction conditions PDFs (text i
 
 # Only for spiders with engine = "browser"; also run: python -m playwright install chromium
 playwright>=1.48
+
+# the nightly AI market report (market_report.py)
+anthropic>=1.0

@@ -13,6 +13,7 @@
 
 import { ProBadge, StandardBadge } from "@/components/pro-badge";
 import { AccessGate } from "@/components/dashboard/access-gate";
+import { MarketReportView } from "@/components/dashboard/market-report";
 import { RunLine } from "@/components/run-line";
 import { Fragment, Suspense, createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -3297,6 +3298,7 @@ function TerminalUpdates({
   // Re-brief when the market changes; nothing to brief before the first listing.
   const version = marketSize ? `${marketSize}:${latest.date}:${latest.new_listings.length}:${latest.price_changes.length}:${latest.status_changes.length}` : null;
   const brief = useMarketBrief(version);
+  const [reportOpen, setReportOpen] = useState(false);
   const drops = latest.price_changes.filter((c) => c.change.event === "Price drop").length;
   const ups = latest.price_changes.length - drops;
   const boxRef = useRef<HTMLDivElement>(null);
@@ -3317,6 +3319,8 @@ function TerminalUpdates({
   }, [open, onToggle]);
 
   return (
+    <>
+    {reportOpen && <MarketReportView onClose={() => setReportOpen(false)} onOpenListing={onOpenListing} />}
     <div ref={boxRef} id="terminal-updates" className="deck bleed relative isolate z-30 scroll-mt-4">
       <GrainField variant="ink" particles={false} className="-z-10" />
       <div className="relative mx-auto max-w-[1400px] px-4 pt-4 sm:px-6">
@@ -3440,6 +3444,18 @@ function TerminalUpdates({
                 <AISourceLine source={brief.data.source} className="mt-3 !text-zinc-500" />
               </>
             )}
+            {marketSize > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setReportOpen(true);
+                  onToggle();
+                }}
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime px-4 py-2.5 font-display text-[13px] font-semibold text-zinc-950 transition-colors hover:bg-white"
+              >
+                <Sparkles size={14} /> Open the full market report <ArrowRight size={14} />
+              </button>
+            )}
           </section>
           {marketSize > 0 && (
           <div role="log" aria-label="Index log">
@@ -3525,6 +3541,7 @@ function TerminalUpdates({
       )}
       </div>
     </div>
+    </>
   );
 }
 

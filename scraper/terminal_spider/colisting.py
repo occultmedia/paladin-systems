@@ -8,7 +8,7 @@ Same home when all of these hold:
   - exactly the same bedrooms and bathrooms (both unknown counts as the same);
   - built size within 7% (plots: lot size), both sizes known;
   - and either the asking prices within 8%, or both pins printed by the
-    agencies' own pages and within 75 m of each other.
+    agencies' own pages and within 75 m of each other with prices within 15%.
 
 One exception (the user's choice, 28 November 2026): the same unit number in
 the same development, with the same bedrooms and bathrooms and prices within
@@ -43,6 +43,9 @@ from typing import Any
 AREA_TOLERANCE = 0.07
 PRICE_TOLERANCE = 0.08
 PIN_METRES = 75
+# pins alone never make two listings one home when the prices are far apart: neighbouring units of one
+# development sit within 75 m (Kabouri Water Villas $848,750 vs Arashi Boutique $699,000, 29 Nov 2026)
+PIN_PRICE_TOLERANCE = 0.15
 UNIT_PRICE_TOLERANCE = 0.03
 
 
@@ -76,7 +79,7 @@ def why_not(a: dict[str, Any], b: dict[str, Any], *, pins_exact: bool) -> str | 
         return "size unknown"
     if _close(a.get("asking_price_usd"), b.get("asking_price_usd"), PRICE_TOLERANCE):
         return None
-    if pins_exact and None not in (a.get("lat"), a.get("lng"), b.get("lat"), b.get("lng")):
+    if pins_exact and None not in (a.get("lat"), a.get("lng"), b.get("lat"), b.get("lng")) and _close(a.get("asking_price_usd"), b.get("asking_price_usd"), PIN_PRICE_TOLERANCE):
         if distance_m(a["lat"], a["lng"], b["lat"], b["lng"]) <= PIN_METRES:
             return None
     return "price and pin"

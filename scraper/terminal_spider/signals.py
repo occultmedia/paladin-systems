@@ -39,6 +39,8 @@ from collections import Counter
 from typing import Any
 
 THRESHOLD = 0.20
+# Beyond these the gap is a data error, not a deal (29 Nov 2026: an Atlantic 360 3-bed at -90%)
+IMPLAUSIBLE = (-0.55, 1.5)
 NEAREST = 5
 NEAR_KM = 4.0      # a comparable further than this is not "near"
 MIN_NEAR = 3
@@ -268,6 +270,10 @@ def score(rows: list[dict[str, Any]], texts: dict[str, str]) -> tuple[dict[str, 
         b = model_estimate(h, others)
         gap_a, gap_b = h.price / a - 1, h.price / b - 1
         estimate = math.sqrt(a * b)
+        if not (IMPLAUSIBLE[0] < h.price / estimate - 1 < IMPLAUSIBLE[1]):
+            # far beyond any real bargain or premium: a misread size or a placeholder price, not a deal
+            why[h.id] = "price or size looks wrong"
+            continue
         if gap_a <= -THRESHOLD and gap_b <= -THRESHOLD:
             signal = "UNDERVALUED"
         elif gap_a >= THRESHOLD and gap_b >= THRESHOLD:
