@@ -788,7 +788,7 @@ export type NotaryAuctionRow = {
   auction_date_changed_at: string | null;
   lat: number | null;
   lng: number | null;
-  pin_source: "mapbox" | "listing" | "district" | null;
+  pin_source: "mapbox" | "listing" | "manual" | "area" | "district" | null;
   first_seen_at: string;
   last_seen_at: string;
   updated_at: string;

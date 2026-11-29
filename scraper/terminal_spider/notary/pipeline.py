@@ -21,7 +21,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import quote
 
-from ..normalise import DISTRICT_CENTERS, approx_pin, district_of
+from .. import gazetteer
+from ..normalise import DISTRICT_CENTERS, approx_pin, approx_pin_at, district_of
 from .parse import AST, Notice, read_facts, street_address
 
 log = logging.getLogger(__name__)
@@ -70,11 +71,14 @@ def auction_key(n: Notice) -> str:
 
 class Geocoder:
     """
-    Pins, cheapest first:
+    Pins, cheapest first (a pin placed by hand, notary/pin.py, is kept and never redone here):
       1. a Baseline listing at the same address (its pin is already ours);
       2. Mapbox permanent geocoding (results may be stored; billed per request,
-         needs MAPBOX_GEOCODING_TOKEN in scraper/.env);
-      3. near the district centre (pin_source 'district', shown as approximate).
+         needs MAPBOX_GEOCODING_TOKEN in scraper/.env). Checked 29 Nov 2026:
+         Mapbox has no street-level data for Aruba, so this rarely matches;
+      3. in the neighbourhood the address names, from Baseline's own gazetteer
+         ("Wayaca 365" -> Wayaca; pin_source 'area', shown as approximate);
+      4. near the district centre (pin_source 'district', shown as approximate).
     """
 
     def __init__(self, db: Any) -> None:
@@ -126,6 +130,10 @@ class Geocoder:
             return hit[0], hit[1], "listing"
         if hit := self.from_mapbox(address):
             return hit[0], hit[1], "mapbox"
+        place = gazetteer.find(address)
+        if place:
+            lat, lng = approx_pin_at(place["lat"], place["lng"], key)
+            return lat, lng, "area"
         if area:
             lat, lng = approx_pin(area, key)
             return lat, lng, "district"
@@ -176,7 +184,7 @@ def build_row(n: Notice, prev: dict[str, Any] | None, geo: Geocoder, now: dateti
         "last_seen_at": now.isoformat(),
     }
     # place the pin once per address
-    if prev and prev.get("geocoded_address") == address and prev.get("lat") is not None:
+    if prev and prev.get("geocoded_address") == address and prev.get("lat") is not None and prev.get("pin_source") in ("manual", "mapbox", "listing"):
         row.update(lat=prev["lat"], lng=prev["lng"], pin_source=prev["pin_source"], geocoded_address=address)
     else:
         lat, lng, src = geo.pin(address, area, key)

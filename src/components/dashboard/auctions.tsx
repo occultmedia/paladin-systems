@@ -229,7 +229,7 @@ export function AuctionCard({
         ))}
         {onShowOnMap && a.lat !== null && (
           <button type="button" onClick={onShowOnMap} className="inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-[12px] text-zinc-600 hover:text-zinc-950">
-            <MapPin size={12} /> On the map{a.pin_source === "district" ? " (approx.)" : ""}
+            <MapPin size={12} /> On the map{a.pin_source === "district" || a.pin_source === "area" ? " (approx.)" : ""}
           </button>
         )}
       </div>
@@ -392,7 +392,8 @@ export function AuctionPopup({
           Details →
         </button>
       </div>
-      {a.pin_source === "district" && <p className="mt-2 text-[10.5px] text-zinc-400">Pin placed near the district centre; the notice gives no exact location.</p>}
+      {a.pin_source === "area" && <p className="mt-2 text-[10.5px] text-zinc-400">Pin placed in the neighbourhood the address names; not the exact house.</p>}
+      {a.pin_source === "district" && <p className="mt-2 text-[10.5px] text-zinc-400">Pin placed near the district centre; the exact address is not on the map yet.</p>}
     </motion.div>
   );
 }
