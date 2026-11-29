@@ -117,7 +117,7 @@ function TerminalWindow({
 
       {/* Baseline app bar */}
       <div className="flex h-11 shrink-0 items-center gap-3 border-b border-zinc-200 px-3 sm:px-4">
-        <BaselineLogo size={11} />
+        <BaselineLogo size={14} />
         <nav className="ml-3 hidden items-center gap-0.5 md:flex" aria-hidden>
           {TABS.map(({ label, icon: Icon }) => (
             <span

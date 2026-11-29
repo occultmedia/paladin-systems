@@ -35,7 +35,8 @@ export function SiteHeader() {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-5 sm:px-6">
-        <Link href="/" aria-label="Baseline home">
+        {/* a little smaller on phones, so it keeps clear of Log in / Request access */}
+        <Link href="/" aria-label="Baseline home" className="origin-left scale-[0.82] sm:scale-100">
           <Wordmark />
         </Link>
         <nav className="hidden items-center gap-8 lg:flex">

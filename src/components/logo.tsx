@@ -38,18 +38,18 @@ export function SequenceMonogram({ className = "h-6 w-auto", tone = "black" }: {
 /**
  * The Baseline logo (29 November 2026): BASELINE in letter-spaced Inter Tight
  * capitals with one line running straight through the middle of the letters,
- * a little past both ends; a lime light runs along it, then rests, on a loop.
+ * from the B to the E and no further; a lime light runs along it, then rests,
+ * on a loop.
  * All in one light-grey ink. (Until 29 Nov the line rose into a house outline
  * and ran under the name.)
  *
- * `size` is the type size in px; the line and its overhang scale with it.
+ * `size` is the type size in px; the line scales with it.
  */
 export function BaselineLogo({ tone = "black", size = 19, run = true, className = "" }: { tone?: Tone; size?: number; run?: boolean; className?: string }) {
   // light grey line and name (28 November 2026): quiet, still readable on white (#8E9299) and on dark (#D4D4D8)
   const ink = tone === "black" ? "#8E9299" : "#D4D4D8";
   const tracking = 0.3; // letter spacing; the last letter's is taken back so the name ends with the E
   const stroke = Math.max(1, Math.round((size / 14) * 2) / 2);
-  const over = Math.round(size * 0.55); // how far the line runs past the first and last letter
   const box = Math.round(size * 1.2); // the line box the name sits in
   const mid = Math.round(box * 0.5 * 10) / 10; // through the middle of the capitals
 
@@ -66,14 +66,15 @@ export function BaselineLogo({ tone = "black", size = 19, run = true, className 
     document.fonts?.ready.then(measure).catch(() => {});
     return () => ro.disconnect();
   }, [size]);
-  const total = over + textW + over;
+  // the name's box ends with the spacing after the E: the line stops at the E itself
+  const total = Math.max(1, textW - Math.round(size * tracking));
   const d = `M0 ${mid} H${total}`;
 
   return (
-    <span className={`relative inline-flex items-center leading-none ${className}`} style={{ height: box, paddingLeft: over, paddingRight: over }} aria-label="Baseline" role="img">
-      {/* the line, behind the letters: it shows between them and past both ends */}
+    <span className={`relative inline-flex items-center leading-none ${className}`} style={{ height: box }} aria-label="Baseline" role="img">
+      {/* the line, behind the letters: it shows between them, from the B to the E */}
       <svg width={total} height={box} viewBox={`0 0 ${total} ${box}`} fill="none" aria-hidden className="absolute left-0 top-0 overflow-visible">
-        <path d={d} stroke={ink} strokeWidth={stroke} strokeLinecap="round" pathLength={1000} />
+        <path d={d} stroke={ink} strokeWidth={stroke} strokeLinecap="butt" pathLength={1000} />
       </svg>
       <span
         ref={textRef}
@@ -105,7 +106,7 @@ export function Wordmark({ tone = "black", tagline = false }: { tone?: Tone; tag
   const muted = tone === "black" ? "text-zinc-500" : "text-zinc-400";
   return (
     <span className="inline-block leading-none">
-      <BaselineLogo tone={tone} size={14} />
+      <BaselineLogo tone={tone} size={20} />
       {tagline && (
         <span className={`mt-2 flex items-center gap-1.5 whitespace-nowrap text-[8.5px] font-medium uppercase tracking-[0.14em] ${muted}`}>
           Powered by
