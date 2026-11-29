@@ -88,7 +88,8 @@ class Century21ImportSpider(BaseSpider):
     agency_id = "c21-aruba"
     agency_name = "Century 21 Aruba"
     website = SITE
-    logo_url = None
+    # The logo the user supplied (29 Nov 2026), served by Baseline itself: public/logos/agencies/
+    logo_url = "/logos/agencies/century21-aruba.png"
     min_delay = 0.0
     jitter = 0.0
 
