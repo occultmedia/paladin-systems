@@ -5,7 +5,7 @@
  * and one sentence, two small actions, then Baseline itself in a light
  * browser window. The window shows what members get today: the AI Signal
  * line, the market numbers, Available / Under contract / Sold, grouped map
- * pins (a home listed by several agencies is one pin), Pro notary auctions
+ * pins (a home listed by several agencies is one pin), notary auctions
  * and the day's moves. The tour plays every feature in turn: the map flies
  * to it, the app tab and status filter it lives in light up, and a glass card
  * names it. Sample data, and never an agency or agent name. Motion stops for
@@ -18,8 +18,8 @@ import Link from "next/link";
 import { BaselineLogo } from "@/components/logo";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import { Crown, Gavel, LayoutList, Megaphone, Pin, Search, Settings, Sparkles } from "lucide-react";
-import { ProBadge } from "@/components/pro-badge";
+import { Gavel, LayoutList, Megaphone, Pin, Search, Settings, Sparkles } from "lucide-react";
+import { StandardBadge } from "@/components/pro-badge";
 import type { MapPin } from "@/lib/market-api";
 import { CountUp } from "@/components/motion/reveal";
 import { GrainField } from "./grain-field";
@@ -29,7 +29,7 @@ const ArubaMap = dynamic(() => import("@/components/dashboard/aruba-map"), {
   loading: () => <div className="h-full w-full animate-pulse bg-zinc-100" />,
 });
 
-export type HeroTab = "Listings" | "Watchlist" | "Market feed" | "Pro";
+export type HeroTab = "Listings" | "Auctions" | "Watchlist" | "Market feed";
 export type HeroEvent = {
   id: string;
   listingId: string;
@@ -54,9 +54,9 @@ const STEP_MS = 5200;
 const DOT: Record<HeroEvent["tone"], string> = { up: "#4CA30D", down: "#E5484D", warn: "#E59A1E", mint: "#18181B" };
 const TABS = [
   { label: "Listings", icon: LayoutList },
+  { label: "Auctions", icon: Gavel },
   { label: "Watchlist", icon: Pin },
   { label: "Market feed", icon: Megaphone },
-  { label: "Pro", icon: Crown },
   { label: "Settings", icon: Settings },
 ];
 
@@ -137,7 +137,7 @@ function TerminalWindow({
           <span className="size-1.5 rounded-full bg-[#4CA30D]" />
           Updated today {runTime}
         </span>
-        <ProBadge size="xs" className="hidden sm:inline-flex" />
+        <StandardBadge size="xs" className="hidden sm:inline-flex" />
       </div>
 
       {/* the AI Signal line, as at the top of the dashboard */}
@@ -332,9 +332,9 @@ export function Hero({
           <Link href="/login" className="inline-flex h-10 items-center rounded-full border border-zinc-200 bg-white px-4 text-[14px] font-medium text-zinc-950 shadow-sm transition-colors hover:bg-zinc-50">
             Log in
           </Link>
-          <Link href="/signup" className="relative inline-flex h-10 items-center rounded-full bg-zinc-950 px-4 text-[14px] font-medium text-white shadow-sm transition-colors hover:bg-zinc-800">
+          <Link href="/request-access" className="relative inline-flex h-10 items-center rounded-full bg-zinc-950 px-4 text-[14px] font-medium text-white shadow-sm transition-colors hover:bg-zinc-800">
             <RunLine speed={3.5} glow={4} />
-            Get access
+            Request access
           </Link>
         </motion.div>
         <motion.p {...fade(0.3)} className="mt-4 text-[12.5px] text-zinc-400">

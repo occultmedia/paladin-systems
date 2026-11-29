@@ -3,24 +3,23 @@
 /*
  * Settings tab: your member profile (photo, company logo, name, role,
  * company), the contact details other members use to reach you, billing and
- * payment preferences, your plan (Standard or Pro), and account access. Profile + contact save together;
+ * payment preferences, your plan (Standard; Pro shown locked), and account access. Profile + contact save together;
  * billing saves on its own.
  */
 
-import { ProBadge } from "@/components/pro-badge";
+import { ProBadge, StandardBadge } from "@/components/pro-badge";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Loader2, LogOut, Mail } from "lucide-react";
+import { Check, Loader2, Lock, LogOut, Mail } from "lucide-react";
 import { useId, useState, useSyncExternalStore } from "react";
 import { ImagePick } from "@/components/feed/profile-dialog";
 import { GrainField } from "@/components/landing/grain-field";
 import { ROLES, logOut, sendReset, useUser } from "@/lib/auth";
 import { DEFAULT_BILLING, PAY_METHODS, useBilling, type BillingPrefs, type PayMethod } from "@/lib/billing";
 import { profileComplete, type Profile } from "@/lib/profile";
-import { BILLING_LABEL, BILLING_ORDER, PER, PLANS, PLAN_ORDER, PRO_FEATURES, fmtPlanPrice, yearlySavings, type Billing } from "@/lib/site";
+import { BILLING_LABEL, BILLING_ORDER, PER, PLANS, PLAN_ORDER, PRO_FEATURES, PRO_OPEN, fmtPlanPrice, yearlySavings, type Billing } from "@/lib/site";
 import { usePlan } from "@/lib/plan";
-import { UpgradeButton } from "@/components/dashboard/pro-view";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const field =
@@ -176,11 +175,11 @@ function ProfileForm({ initial, onSave, shared }: { initial: Profile; onSave: (p
 /* ── plan ────────────────────────────────────────────────────────────── */
 
 function PlanCard() {
-  const { plan, billing: savedBilling, requested, setBilling, signedIn } = usePlan();
+  const { plan, billing: savedBilling, setBilling, signedIn } = usePlan();
   const [billing, setLocal] = useState<Billing>(savedBilling);
   const [error, setError] = useState<string | null>(null);
   return (
-    <Card id="plan" title="Plan" text="Pay monthly, or once a year and save. Pro adds property auctions, social media listings and Airbnb rental income.">
+    <Card id="plan" title="Plan" text="Pay monthly, or once a year and save. Pro is locked for now: social media listings and Airbnb rental income are coming.">
       <div className="flex flex-wrap items-center gap-3">
         <div role="radiogroup" aria-label="Billing" className="inline-flex rounded-full bg-zinc-100 p-1 text-[12.5px] font-semibold">
           {BILLING_ORDER.map((b) => (
@@ -215,14 +214,22 @@ function PlanCard() {
       <div className="grid gap-3 sm:grid-cols-2">
         {PLAN_ORDER.map((k) => {
           const on = plan === k;
+          const locked = k === "pro" && !PRO_OPEN;
           return (
-            <div key={k} className={`relative rounded-xl border p-4 ${on ? "border-zinc-950 shadow-[0_0_0_3px_rgb(172_250_104/0.55)]" : "border-zinc-200"}`}>
+            <div
+              key={k}
+              aria-disabled={locked || undefined}
+              className={`relative rounded-xl border p-4 ${on ? "border-zinc-950 shadow-[0_0_0_3px_rgb(172_250_104/0.55)]" : locked ? "border-dashed border-zinc-300 bg-zinc-50" : "border-zinc-200"}`}
+            >
               <span className="flex items-center justify-between">
-                <span className="text-[13px] font-semibold text-zinc-950">{PLANS[k].name}</span>
+                <span className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${locked ? "text-zinc-500" : "text-zinc-950"}`}>
+                  {locked && <Lock size={12} strokeWidth={2.25} aria-label="Locked" />}
+                  {PLANS[k].name}
+                </span>
                 {on && <span className="rounded-full bg-zinc-950 px-2 py-0.5 text-[10.5px] font-semibold text-lime">Your plan</span>}
-                {!on && k === "pro" && requested !== null && <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10.5px] font-semibold text-zinc-600">Requested</span>}
+                {locked && <span className="rounded-full bg-zinc-200 px-2 py-0.5 text-[10.5px] font-semibold text-zinc-600">Coming soon</span>}
               </span>
-              <span className="mt-2 block font-display text-[22px] font-bold leading-none text-zinc-950">
+              <span className={`mt-2 block font-display text-[22px] font-bold leading-none ${locked ? "text-zinc-400" : "text-zinc-950"}`}>
                 ${PLANS[k].price[billing].toLocaleString("en-US")}
                 <span className="text-[12px] font-semibold text-zinc-500">/{PER[billing]}</span>
               </span>
@@ -230,8 +237,8 @@ function PlanCard() {
               {k === "pro" && (
                 <ul className="mt-3 space-y-1">
                   {PRO_FEATURES.map((f) => (
-                    <li key={f} className="flex items-center gap-2 text-[12px] text-zinc-700">
-                      <Check size={12} strokeWidth={2.5} className="text-zinc-950" /> {f}
+                    <li key={f} className={`flex items-center gap-2 text-[12px] ${locked ? "text-zinc-500" : "text-zinc-700"}`}>
+                      {locked ? <Lock size={11} strokeWidth={2} /> : <Check size={12} strokeWidth={2.5} className="text-zinc-950" />} {f}
                     </li>
                   ))}
                 </ul>
@@ -240,21 +247,14 @@ function PlanCard() {
           );
         })}
       </div>
-      {plan === "standard" ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
-          <p className="max-w-md text-[11.5px] leading-relaxed text-zinc-500">
-            {requested !== null
-              ? "We have your request. Pro opens on your account as soon as the Pro invoice is paid."
-              : `Upgrading moves you from ${fmtPlanPrice("standard", billing)} to ${fmtPlanPrice("pro", billing)}. We email the invoice; Pro opens as soon as it is paid. You are not charged now.`}
-          </p>
-          <UpgradeButton billing={billing} />
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-3 border-t border-zinc-100 pt-4">
-          <ProBadge size="md" label="Pro member" />
-          <p className="text-[11.5px] text-zinc-500">You have everything in Baseline: auctions, social media listings and Airbnb rental income included.</p>
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-3 border-t border-zinc-100 pt-4">
+        {plan === "pro" ? <ProBadge size="md" label="Pro member" /> : <StandardBadge size="md" label="Standard member" />}
+        <p className="text-[11.5px] text-zinc-500">
+          {plan === "pro"
+            ? "You have everything in Baseline."
+            : `Every agency listing, value signals, notary auctions, watchlist and Market feed, for ${fmtPlanPrice("standard", billing)}.`}
+        </p>
+      </div>
     </Card>
   );
 }

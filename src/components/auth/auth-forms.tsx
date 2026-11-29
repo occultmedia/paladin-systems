@@ -7,11 +7,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Mail } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { AIBadge, AIMarketScan, Spotlight, type ScanRow } from "@/components/ai/ai-visuals";
-import { ImagePick } from "@/components/feed/profile-dialog";
 import { Wordmark } from "@/components/logo";
-import { ROLES, logIn, sendReset, signUp, supabase, updatePassword, type AuthResult, type Role } from "@/lib/auth";
-import { saveSignupProfile } from "@/lib/profile";
-import { BILLING_LABEL, BILLING_ORDER, CONTACT_EMAIL, PER, PLANS, PLAN_ORDER, yearlySavings, type Billing, type Plan } from "@/lib/site";
+import { StandardBadge } from "@/components/pro-badge";
+import { HEARD_FROM, REQUEST_ROLES, checkRequest, type AccessRequest, type AccessResult, type HeardFrom } from "@/lib/access";
+import { logIn, sendReset, supabase, updatePassword, type AuthResult, type Role } from "@/lib/auth";
+import { BILLING_LABEL, BILLING_ORDER, CONTACT_EMAIL, PER, PLANS, yearlySavings, type Billing } from "@/lib/site";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -265,8 +265,8 @@ export function LoginForm() {
       </form>
       <p className="mt-8 text-center text-[14px] text-zinc-500">
         New to Baseline?{" "}
-        <Link href="/signup" className="font-semibold text-zinc-950 underline-offset-4 hover:underline">
-          Create an account
+        <Link href="/request-access" className="font-semibold text-zinc-950 underline-offset-4 hover:underline">
+          Request access
         </Link>
       </p>
     </>
@@ -457,198 +457,171 @@ export function ResetPasswordForm() {
   );
 }
 
-/* ── sign up ────────────────────────────────────────────────────────────── */
+/* ── request access ─────────────────────────────────────────────────────
+ * Accounts open by invitation while there is no payment system: the form
+ * sends a request (lib/access.ts), the e-mail that follows has the payment
+ * details, and the team invites the account once it is paid. Standard only.
+ */
 
-function StepLabel({ step }: { step: 1 | 2 }) {
-  return (
-    <div className="flex items-center gap-3 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-      <span className="flex gap-1">
-        {[1, 2].map((i) => (
-          <span key={i} className={`h-1 w-6 rounded-full transition-colors ${i <= step ? "bg-zinc-950" : "bg-zinc-200"}`} />
-        ))}
-      </span>
-      Step {step} of 2 · {step === 1 ? "Account" : "Profile"}
-    </div>
-  );
-}
-
-export function SignupForm({ initialPlan = "standard", initialBilling = "monthly" }: { initialPlan?: Plan; initialBilling?: Billing }) {
-  const router = useRouter();
+export function RequestAccessForm({ initialBilling = "monthly" }: { initialBilling?: Billing }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("Agent");
-  const [plan, setPlan] = useState<Plan>(initialPlan);
-  const [billing, setBilling] = useState<Billing>(initialBilling);
-  const [step, setStep] = useState<1 | 2>(1);
   const [company, setCompany] = useState("");
-  const [title, setTitle] = useState("");
-  const [whatsapp, setWhatsapp] = useState("");
-  const [photo, setPhoto] = useState<string>();
-  const [logo, setLogo] = useState<string>();
+  const [phone, setPhone] = useState("");
+  const [heard, setHeard] = useState<HeardFrom | "">("");
+  const [heardOther, setHeardOther] = useState("");
+  const [billing, setBilling] = useState<Billing>(initialBilling);
+  const [website, setWebsite] = useState(""); // hidden from people; a bot fills it in
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AuthResult | null>(null);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<{ emailed: boolean } | null>(null);
+  const investor = role === "Investor";
 
   if (sent)
     return (
       <Done
-        title="Confirm your email"
+        title="Request received"
         body={
           <>
-            We sent a link to <b className="text-zinc-950">{email}</b>. Open it to finish setting up your Baseline account.
+            Thank you, {name.trim().split(/\s+/)[0]}. {sent.emailed ? "We sent" : "We will send"} the confirmation and payment details to{" "}
+            <b className="text-zinc-950">{email.trim()}</b>. Once your payment is in, we open your account and e-mail you a link to set your password.
           </>
         }
       />
     );
 
-  const next = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (strength(password) < 1) return setResult({ ok: false, error: "Use a password of at least 8 characters." });
-    setResult(null);
-    setStep(2);
-  };
-
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (role !== "Investor" && !company.trim()) return setResult({ ok: false, error: "Add your company or brokerage name." });
+    const req: AccessRequest = {
+      full_name: name.trim(),
+      email: email.trim(),
+      role,
+      company: company.trim() || undefined,
+      heard_from: heard as HeardFrom,
+      heard_other: heard === "Other" ? heardOther.trim() : undefined,
+      phone: phone.trim() || undefined,
+      billing,
+    };
+    const problem = checkRequest(req);
+    if (problem) return setResult({ ok: false, error: problem });
     setBusy(true);
     setResult(null);
     try {
-      saveSignupProfile({ name: name.trim(), role, company: company.trim(), title: title.trim() || undefined, email: email.trim(), whatsapp: whatsapp.trim() || undefined, photo, logo });
-    } catch (err) {
+      const res = await fetch("/api/request-access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...req, website }) });
+      const out = (await res.json()) as AccessResult;
+      if (out.ok) setSent({ emailed: out.emailed });
+      else setResult({ ok: false, error: out.error });
+    } catch {
+      setResult({ ok: false, error: `Could not send your request. Try again, or e-mail ${CONTACT_EMAIL}.` });
+    } finally {
       setBusy(false);
-      return setResult({ ok: false, error: err instanceof Error ? err.message : "Could not save your profile." });
     }
-    const r = await signUp({ name, email, password, role, plan, billing, company, title, whatsapp });
-    setBusy(false);
-    if (r.ok) return r.message === "confirm-email" ? setSent(true) : router.push("/dashboard?tab=listings");
-    setResult(r);
   };
-
-  if (step === 2)
-    return (
-      <>
-        <StepLabel step={2} />
-        <h1 className="mt-3 font-display text-[32px] font-bold tracking-tight text-zinc-950">Your member profile</h1>
-        <p className="mt-2 text-[15px] text-zinc-500">This is how other agents and investors see you on the Market feed, and how they reach you.</p>
-        <form onSubmit={submit} className="mt-8 space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <ImagePick label="Your photo" hint="A clear headshot" value={photo} round onChange={setPhoto} onError={(m) => setResult({ ok: false, error: m })} />
-            <ImagePick label="Company logo" hint="PNG with a clear background" value={logo} round={false} onChange={setLogo} onError={(m) => setResult({ ok: false, error: m })} />
-          </div>
-          <Field label={role === "Investor" ? "Company (optional)" : role === "Brokerage" ? "Brokerage name" : "Company or brokerage"}>
-            {(id) => <input id={id} required={role !== "Investor"} autoComplete="organization" value={company} onChange={(e) => setCompany(e.target.value)} className={inputCls} placeholder="Brightwater Realty" />}
-          </Field>
-          <Field label="Job title (optional)">
-            {(id) => <input id={id} autoComplete="organization-title" value={title} onChange={(e) => setTitle(e.target.value)} className={inputCls} placeholder="Senior agent" />}
-          </Field>
-          <Field label="WhatsApp or mobile" hint={<span className="text-[12px] text-zinc-400">Shown to members</span>}>
-            {(id) => <input id={id} type="tel" autoComplete="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} className={inputCls} placeholder="+297 560 0000" />}
-          </Field>
-          <SubmitButton busy={busy}>Create account</SubmitButton>
-          <Notice result={result} />
-          <p className="text-center text-[12px] text-zinc-400">You won&apos;t be charged today. You can change your profile any time.</p>
-        </form>
-        <p className="mt-6 text-center text-[14px] text-zinc-500">
-          <button type="button" onClick={() => { setResult(null); setStep(1); }} className="inline-flex items-center gap-1.5 font-semibold text-zinc-950 underline-offset-4 hover:underline">
-            <ArrowLeft size={14} /> Back
-          </button>
-        </p>
-      </>
-    );
 
   return (
     <>
-      <StepLabel step={1} />
-      <h1 className="mt-3 font-display text-[32px] font-bold tracking-tight text-zinc-950">Create your account</h1>
-      <p className="mt-2 text-[15px] text-zinc-500">The Aruba real estate market, read for you every morning.</p>
-      <form onSubmit={next} className="mt-8 space-y-5">
+      <h1 className="font-display text-[32px] font-bold tracking-tight text-zinc-950">Request access</h1>
+      <p className="mt-2 text-[15px] text-zinc-500">Baseline opens by invitation. Tell us who you are; we e-mail the payment details and open your account once it is paid.</p>
+      <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
         <Field label="Full name">
           {(id) => <input id={id} required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Maria Croes" />}
         </Field>
-        <Field label="Work email">
+        <Field label="E-mail">
           {(id) => <input id={id} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} placeholder="you@agency.aw" />}
-        </Field>
-        <Field label="Password">
-          {(id) => (
-            <>
-              <PasswordInput id={id} value={password} onChange={setPassword} autoComplete="new-password" />
-              <Strength pw={password} />
-            </>
-          )}
         </Field>
 
         <fieldset>
           <legend className="mb-1.5 text-[13px] font-medium text-zinc-800">I am</legend>
           <div className="relative grid grid-cols-3 rounded-xl bg-zinc-100 p-1">
-            {ROLES.map((r) => (
+            {REQUEST_ROLES.map((r) => (
               <button
-                key={r}
+                key={r.value}
                 type="button"
-                aria-pressed={role === r}
-                onClick={() => setRole(r)}
-                className={`relative h-9 rounded-lg text-[13px] font-semibold transition-colors ${role === r ? "text-zinc-950" : "text-zinc-500 hover:text-zinc-800"}`}
+                aria-pressed={role === r.value}
+                onClick={() => setRole(r.value)}
+                className={`relative h-9 rounded-lg text-[13px] font-semibold transition-colors ${role === r.value ? "text-zinc-950" : "text-zinc-500 hover:text-zinc-800"}`}
               >
-                {role === r && <motion.span layoutId="role-pill" className="absolute inset-0 rounded-lg bg-white shadow-sm" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                <span className="relative">{r === "Brokerage" ? "A brokerage" : `An ${r.toLowerCase()}`}</span>
+                {role === r.value && <motion.span layoutId="role-pill" className="absolute inset-0 rounded-lg bg-white shadow-sm" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                <span className="relative">{r.label}</span>
               </button>
             ))}
           </div>
         </fieldset>
+
+        <AnimatePresence initial={false}>
+          {!investor && (
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden">
+              <Field label={role === "Brokerage" ? "Brokerage you work for" : "Agency or brokerage you work for"}>
+                {(id) => <input id={id} required autoComplete="organization" value={company} onChange={(e) => setCompany(e.target.value)} className={inputCls} placeholder="Brightwater Realty" />}
+              </Field>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <Field label="WhatsApp or mobile" hint={<span className="text-[12px] text-zinc-400">Optional</span>}>
+          {(id) => <input id={id} type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder="+297 560 0000" />}
+        </Field>
+
+        <Field label="Where did you hear about us?">
+          {(id) => (
+            <select id={id} required value={heard} onChange={(e) => setHeard(e.target.value as HeardFrom)} className={`${inputCls} appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%2371717a%22 stroke-width=%222%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[length:14px] bg-[right_1rem_center] bg-no-repeat pr-10 ${heard ? "" : "text-zinc-400"}`}>
+              <option value="" disabled>
+                Choose one
+              </option>
+              {HEARD_FROM.map((h) => (
+                <option key={h} value={h} className="text-zinc-950">
+                  {h}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {heard === "Other" && (
+          <Field label="Tell us where">
+            {(id) => <input id={id} required value={heardOther} onChange={(e) => setHeardOther(e.target.value)} className={inputCls} placeholder="A podcast, a newsletter…" />}
+          </Field>
+        )}
 
         <fieldset>
           <legend className="mb-1.5 text-[13px] font-medium text-zinc-800">Plan</legend>
-          <div role="radiogroup" aria-label="Billing" className="mb-3 inline-flex rounded-full bg-zinc-100 p-1 text-[12.5px] font-semibold">
-            {BILLING_ORDER.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={billing === c}
-                onClick={() => setBilling(c)}
-                className={`rounded-full px-4 py-1.5 transition-colors ${billing === c ? "bg-zinc-950 text-white" : "text-zinc-600 hover:text-zinc-950"}`}
-              >
-                {BILLING_LABEL[c]}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {PLAN_ORDER.map((b) => {
-              const on = plan === b;
-              return (
-                <button
-                  key={b}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setPlan(b)}
-                  className={`relative rounded-xl border p-4 text-left transition-[border-color,box-shadow,transform] active:scale-[0.99] ${on ? "border-zinc-950 shadow-[0_0_0_3px_rgb(172_250_104/0.5)]" : "border-zinc-200 hover:border-zinc-300"}`}
-                >
-                  <span className="flex items-center justify-between">
-                    <span className="text-[13px] font-semibold text-zinc-950">{PLANS[b].name}</span>
-                    <span className={`grid size-4 place-items-center rounded-full border ${on ? "border-zinc-950 bg-zinc-950" : "border-zinc-300"}`}>
-                      {on && <Check size={10} strokeWidth={3.5} className="text-lime" />}
-                    </span>
-                  </span>
-                  <span className="mt-2 block font-display text-[22px] font-bold leading-none tracking-tight text-zinc-950">
-                    ${PLANS[b].price[billing].toLocaleString("en-US")}
-                    <span className="text-[12px] font-semibold text-zinc-500">/{PER[billing]}</span>
-                  </span>
-                  <span className="mt-1.5 block text-[11.5px] leading-snug text-zinc-500">{b === "pro" ? "Adds auctions, social media and Airbnb income" : "Every agency listing and signal"}
-                    {billing === "yearly" && <span className="block font-semibold text-zinc-700">Saves ${yearlySavings(b)} a year</span>}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="rounded-xl border border-zinc-950 p-4 shadow-[0_0_0_3px_rgb(172_250_104/0.5)]">
+            <div className="flex items-center justify-between gap-3">
+              <StandardBadge size="sm" />
+              <div role="radiogroup" aria-label="Billing" className="inline-flex rounded-full bg-zinc-100 p-1 text-[12px] font-semibold">
+                {BILLING_ORDER.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={billing === c}
+                    onClick={() => setBilling(c)}
+                    className={`rounded-full px-3 py-1 transition-colors ${billing === c ? "bg-zinc-950 text-white" : "text-zinc-600 hover:text-zinc-950"}`}
+                  >
+                    {BILLING_LABEL[c]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="mt-3 font-display text-[22px] font-bold leading-none tracking-tight text-zinc-950">
+              ${PLANS.standard.price[billing].toLocaleString("en-US")}
+              <span className="text-[12px] font-semibold text-zinc-500">/{PER[billing]}</span>
+            </p>
+            <p className="mt-1.5 text-[11.5px] leading-snug text-zinc-500">
+              {PLANS.standard.blurb}
+              {billing === "yearly" && <span className="block font-semibold text-zinc-700">Saves ${yearlySavings("standard")} a year</span>}
+            </p>
           </div>
         </fieldset>
 
-        <SubmitButton busy={false}>Continue</SubmitButton>
+        <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" />
+
+        <SubmitButton busy={busy}>Request access</SubmitButton>
         <Notice result={result} />
-        <p className="text-center text-[12px] text-zinc-400">Next: your photo, company logo and contact details.</p>
+        <p className="text-center text-[12px] text-zinc-400">You won&apos;t be charged now. Payment details follow by e-mail.</p>
       </form>
       <p className="mt-6 text-center text-[14px] text-zinc-500">
-        Already have an account?{" "}
+        Already a member?{" "}
         <Link href="/login" className="font-semibold text-zinc-950 underline-offset-4 hover:underline">
           Log in
         </Link>

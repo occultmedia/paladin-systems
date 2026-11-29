@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * Notary auctions for Baseline Pro (notary_auctions, indexed nightly from the
+ * Notary auctions for every Baseline member (notary_auctions, indexed nightly from the
  * five Aruba notary offices) and "Track auction date" (tracked_auctions; the
  * nightly check e-mails reminders, see scraper/terminal_spider/notary/alerts.py).
  *
@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase, useUser } from "./auth";
 import type { NotaryAuctionRow, TrackedAuctionRow } from "./database.types";
-import { usePlan } from "./plan";
+import { useAccess } from "./plan";
 
 export type Auction = NotaryAuctionRow;
 export type Tracked = TrackedAuctionRow;
@@ -22,12 +22,12 @@ export const AWG_PER_USD = 1.79;
 
 /* ── reading ────────────────────────────────────────────────────────── */
 
-/** Upcoming auctions, plus those that changed status or took place in the last 60 days. Pro only (RLS). */
+/** Upcoming auctions, plus those that changed status or took place in the last 60 days. Members only (RLS: is_member()). */
 export function useAuctions() {
   const { user } = useUser();
-  const { isPro } = usePlan();
+  const member = useAccess() === "member";
   const [state, setState] = useState<{ key: string; rows: Auction[]; error: string | null } | null>(null);
-  const key = user && isPro ? user.id : null;
+  const key = user && member ? user.id : null;
   useEffect(() => {
     const sb = supabase();
     if (!key || !sb) return;

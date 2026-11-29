@@ -13,6 +13,7 @@
 import { motion } from "framer-motion";
 import { Bell, BellRing, CalendarPlus, ExternalLink, FileText, Gavel, MapPin, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { GrainField } from "@/components/landing/grain-field";
 import {
   AWG_PER_USD,
   SALE_LABEL,
@@ -307,6 +308,31 @@ export function AuctionsView({ onShowOnMap }: { onShowOnMap?: (a: Auction) => vo
         dates and conditions with the notary.
       </p>
     </section>
+  );
+}
+
+/* ── the Auctions tab (every member; was a Pro page until 29 Nov 2026) ── */
+
+export function AuctionsTab({ onShowOnMap }: { onShowOnMap?: (a: Auction) => void }) {
+  return (
+    <div className="pb-8 sm:pb-10">
+      <div className="deck bleed relative isolate">
+        <GrainField variant="ink" particles={false} className="-z-10" />
+        <div className="mx-auto max-w-[1400px] px-4 pb-7 pt-8 sm:px-6 sm:pt-10">
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">Included in your plan</p>
+          <h1 className="mt-2 flex items-center gap-3 font-display text-[28px] font-bold tracking-tight text-white sm:text-[34px]">
+            <Gavel size={24} strokeWidth={1.75} className="text-lime" /> Notary auctions
+          </h1>
+          <p className="mt-1 max-w-xl text-[13px] text-zinc-400">
+            Homes, land and commercial property going to auction in Aruba, from the notary offices&apos; own notices: date, time, starting bid and
+            where to register. Track an auction to add it to your calendar and get alerts.
+          </p>
+        </div>
+      </div>
+      <div className="mt-6">
+        <AuctionsView onShowOnMap={onShowOnMap} />
+      </div>
+    </div>
   );
 }
 

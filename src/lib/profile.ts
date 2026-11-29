@@ -225,8 +225,16 @@ export function useProfile() {
 
   const profile = remoteMode ? (remote && remote.uid === user?.id ? remote.profile : null) : local;
   const loading = !ready || (remoteMode && remote?.uid !== user?.id);
-  // Prefill the email from the account the first time.
-  const draft: Profile = profile ?? { ...EMPTY_PROFILE, name: (user?.user_metadata?.full_name as string) ?? "", email: user?.email ?? "" };
+  // Prefill from the account the first time (an approved access request puts name, role, company and WhatsApp there).
+  const meta = (user?.user_metadata ?? {}) as { full_name?: string; role?: string; company?: string; whatsapp?: string };
+  const draft: Profile = profile ?? {
+    ...EMPTY_PROFILE,
+    name: meta.full_name ?? "",
+    role: meta.role === "Investor" || meta.role === "Brokerage" ? meta.role : "Agent",
+    company: meta.company ?? "",
+    whatsapp: meta.whatsapp || undefined,
+    email: user?.email ?? "",
+  };
 
   return { profile, draft, save, loading, shared: remoteMode };
 }

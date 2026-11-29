@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { StandardBadge } from "@/components/pro-badge";
 import { useSyncExternalStore } from "react";
-import { BILLING_LABEL, BILLING_ORDER, PER, PLANS, PRO_FEATURES, yearlySavings, type Billing, type Plan } from "@/lib/site";
+import { BILLING_LABEL, BILLING_ORDER, PER, PLANS, yearlySavings, type Billing, type Plan } from "@/lib/site";
 
 const STANDARD_FEATURES = [
   "Listings from Aruba's agencies, indexed every morning",
@@ -12,11 +13,12 @@ const STANDARD_FEATURES = [
   "Value signal, price history and Confidence Score",
   "AI morning briefing and a note on every listing",
   "Watchlist, interested clients and your own listings",
+  "Notary auctions on the map, with Track Auction Date and alerts",
   "Members-only Market feed",
   "3D map, agent contact and CSV export",
 ];
 
-/* One Monthly / Yearly choice shared by both plan cards. */
+/* One Monthly / Yearly choice shared by the toggle and the plan card. */
 let billing: Billing = "monthly";
 const listeners = new Set<() => void>();
 const subscribe = (cb: () => void) => {
@@ -44,23 +46,21 @@ export function BillingToggle() {
           className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 transition-colors ${current === b ? "bg-zinc-950 text-white" : "text-zinc-600 hover:text-zinc-950"}`}
         >
           {BILLING_LABEL[b]}
-          {b === "yearly" && <span className={`rounded-full px-1.5 py-px text-[10.5px] ${current === b ? "bg-lime text-zinc-950" : "bg-zinc-950 text-lime"}`}>Save up to ${yearlySavings("pro")}</span>}
+          {b === "yearly" && <span className={`rounded-full px-1.5 py-px text-[10.5px] ${current === b ? "bg-lime text-zinc-950" : "bg-zinc-950 text-lime"}`}>Save ${yearlySavings("standard")}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-/** One plan on the pricing section: its price for the chosen billing, what is in it, and sign-up. */
+/** The plan on the pricing section: its price for the chosen billing, what is in it, and requesting access. Only Standard is sold at launch. */
 export function PlanPrice({ plan }: { plan: Plan }) {
   const b = useBillingChoice();
   const p = PLANS[plan];
-  const pro = plan === "pro";
   return (
     <div className="flex h-full flex-col">
       <p className="flex items-center gap-2 font-display text-[18px] font-bold text-zinc-950">
-        {p.name}
-        {pro && <span className="rounded-full bg-zinc-950 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-lime">Most data</span>}
+        <StandardBadge size="md" label={p.name} />
       </p>
       <p className="mt-5 font-display text-[44px] font-bold leading-none tracking-tight tabular-nums text-zinc-950 sm:text-[52px]">
         ${p.price[b].toLocaleString("en-US")}
@@ -73,27 +73,18 @@ export function PlanPrice({ plan }: { plan: Plan }) {
       </p>
       <p className="mt-3 text-[13px] text-zinc-600">{p.blurb}</p>
       <ul className="mt-7 flex-1 space-y-3">
-        {pro && <li className="text-[13px] font-semibold text-zinc-950">Everything in Standard, plus:</li>}
-        {(pro ? PRO_FEATURES : STANDARD_FEATURES).map((f) => (
+        {STANDARD_FEATURES.map((f) => (
           <li key={f} className="flex gap-3 text-[14px] text-zinc-700">
             <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-zinc-950" />
             {f}
           </li>
         ))}
-        {!pro && (
-          <li className="flex items-center gap-3 text-[14px] text-zinc-400">
-            <Lock size={12} strokeWidth={2} className="shrink-0" />
-            Notary auctions and auction alerts (Pro)
-          </li>
-        )}
       </ul>
       <Link
-        href={`/signup?plan=${plan}&billing=${b}`}
-        className={`shine group mt-8 inline-flex items-center gap-2.5 self-start rounded-full px-6 py-3.5 font-display text-[14px] font-semibold transition-[background-color,transform] duration-300 active:scale-[0.97] ${
-          pro ? "bg-zinc-950 text-lime hover:bg-zinc-800" : "border border-zinc-950/15 bg-white/60 text-zinc-950 hover:bg-zinc-950 hover:text-white"
-        }`}
+        href={`/request-access?billing=${b}`}
+        className="shine group mt-8 inline-flex items-center gap-2.5 self-start rounded-full bg-zinc-950 px-6 py-3.5 font-display text-[14px] font-semibold text-lime transition-[background-color,transform] duration-300 hover:bg-zinc-800 active:scale-[0.97]"
       >
-        Start with {p.name}
+        Request access
         <ArrowRight size={16} strokeWidth={2} className="transition-transform duration-300 group-hover:translate-x-1" />
       </Link>
     </div>

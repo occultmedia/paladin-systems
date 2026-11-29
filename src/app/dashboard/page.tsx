@@ -11,11 +11,12 @@
  * `repository` to it. Nothing in the UI layer needs to change.
  */
 
-import { ProBadge } from "@/components/pro-badge";
+import { ProBadge, StandardBadge } from "@/components/pro-badge";
+import { AccessGate } from "@/components/dashboard/access-gate";
 import { RunLine } from "@/components/run-line";
 import { Fragment, Suspense, createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ListingPhoto } from "@/components/listing-photo";
 import { fmtArea, fmtPerArea, fmtSqft, perM2, pricePerM2, shortSize, toM2, toSqft } from "@/lib/units";
 import Link from "next/link";
@@ -36,7 +37,7 @@ import { useWatchlist, type WatchEntry } from "@/lib/watchlist";
 import { useInterestedClients, type ClientInput, type InterestedClient } from "@/lib/clients";
 import { useListingNote, useMarketBrief } from "@/lib/use-signal";
 import { authConfigured, displayName, logOut, useUser } from "@/lib/auth";
-import { PLANS, fmtPlanPrice } from "@/lib/site";
+import { fmtPlanPrice } from "@/lib/site";
 import { usePlan } from "@/lib/plan";
 import { ProView } from "@/components/dashboard/pro-view";
 import type { AISource, Verdict } from "@/lib/signal-ai";
@@ -76,8 +77,8 @@ import {
   type SortKey,
 } from "@/lib/market-api";
 import { GroupDetails, GroupPopup, GroupTags, groupPrice } from "@/components/dashboard/group-parts";
-import { AuctionPopup } from "@/components/dashboard/auctions";
-import { isLive, useAuctions, useTrackedAuctions } from "@/lib/auctions";
+import { AuctionPopup, AuctionsTab } from "@/components/dashboard/auctions";
+import { isLive, useAuctions, useTrackedAuctions, type Auction } from "@/lib/auctions";
 import { HotFlame, AgencyLogo } from "@/components/dashboard/map-shared";
 import { Inter } from "next/font/google";
 import {
@@ -104,6 +105,7 @@ import {
   CreditCard,
   Download,
   ExternalLink,
+  Gavel,
   Mail,
   MessageCircle,
   Phone,
@@ -199,23 +201,24 @@ function Logo() {
   );
 }
 
-const TABS = ["Listings", "Watchlist", "Market feed", "Pro", "Settings"] as const;
+const TABS = ["Listings", "Auctions", "Watchlist", "Market feed", "Pro", "Settings"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_SLUG: Record<Tab, string> = {
   Listings: "listings",
+  Auctions: "auctions",
   Watchlist: "watchlist",
   "Market feed": "market-feed",
   Pro: "pro",
   Settings: "settings",
 };
 
-const TAB_ICON: Record<Tab, typeof Pin> = { Listings: LayoutList, Watchlist: Pin, "Market feed": Megaphone, Pro: Lock, Settings: SettingsIcon };
+const TAB_ICON: Record<Tab, typeof Pin> = { Listings: LayoutList, Auctions: Gavel, Watchlist: Pin, "Market feed": Megaphone, Pro: Lock, Settings: SettingsIcon };
 
 /** Pill switch between the dashboard tabs. */
 function TabSwitch({ tab, onTab, watchCount, full = false }: { tab: Tab; onTab: (t: Tab) => void; watchCount: number; full?: boolean }) {
   const { isPro } = usePlan();
   return (
-    <div className={`${full ? "grid w-full grid-cols-5" : "inline-flex"} gap-1 rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10`} role="tablist">
+    <div className={`${full ? "grid w-full grid-cols-6" : "inline-flex"} gap-1 rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10`} role="tablist">
       {TABS.map((t) => {
         const on = tab === t;
         const Icon = TAB_ICON[t];
@@ -287,10 +290,10 @@ function AccountMenu({ compact = false, onProfile }: { compact?: boolean; onProf
           Log in
         </Link>
         <Link
-          href="/signup"
+          href="/request-access"
           className="shine inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-lime px-3.5 py-1.5 font-display text-[12.5px] font-semibold text-zinc-950 transition-colors hover:bg-white"
         >
-          Sign up
+          Request access
         </Link>
       </div>
     );
@@ -321,12 +324,17 @@ function AccountMenu({ compact = false, onProfile }: { compact?: boolean; onProf
           >
             {initials}
           </span>
-          {plan === "pro" && compact && <ProBadge size="xs" label="" className="absolute -bottom-1 -right-1.5 !px-[3px]" />}
+          {compact &&
+            (plan === "pro" ? (
+              <ProBadge size="xs" label="" className="absolute -bottom-1 -right-1.5 !px-[3px]" />
+            ) : (
+              <StandardBadge size="xs" label="" className="absolute -bottom-1 -right-1.5 !px-[3px]" />
+            ))}
         </span>
         {!compact && (
           <>
             <span className="max-w-[120px] truncate font-medium">{name}</span>
-            {plan === "pro" && <ProBadge size="xs" />}
+            {plan === "pro" ? <ProBadge size="xs" /> : <StandardBadge size="xs" />}
             <ChevronDown size={13} strokeWidth={1.75} className={`transition-transform ${open ? "rotate-180" : ""}`} />
           </>
         )}
@@ -349,8 +357,9 @@ function AccountMenu({ compact = false, onProfile }: { compact?: boolean; onProf
                 <span className="text-[11px] text-zinc-500">Every feature unlocked</span>
               </p>
             ) : (
-              <p className="mt-2 inline-flex rounded-full bg-lime px-2 py-0.5 text-[11px] font-semibold text-zinc-950">
-                {PLANS[plan].name} · {fmtPlanPrice(plan, billing)}
+              <p className="mt-2 flex items-center gap-2">
+                <StandardBadge size="sm" />
+                <span className="text-[11px] text-zinc-500">{fmtPlanPrice(plan, billing)}</span>
               </p>
             )}
           </div>
@@ -1953,6 +1962,7 @@ function ActiveListings({
   onExitTo,
   watched,
   onOpenAuctions,
+  initialAuctionId,
 }: {
   /** Members' own listings (Off-market and Only me), already loaded by the dashboard. */
   members: Listing[];
@@ -1965,8 +1975,10 @@ function ActiveListings({
   onExitTo?: (tab: FullPanel) => void;
   /** Pinned listings, for the Watchlist panel in full-screen mode. */
   watched: Listing[];
-  /** Opens the Pro tab's Auctions page. */
+  /** Opens the Auctions tab. */
   onOpenAuctions?: () => void;
+  /** An auction to open on the map (Show on map, from the Auctions tab). */
+  initialAuctionId?: string;
 }) {
   const [query, setQuery] = useState(initialQuery ?? "");
   const [tenure, setTenure] = useState<Tenure | "All" | "None">("All");
@@ -2004,12 +2016,11 @@ function ActiveListings({
     if (tab !== "Listings") onExitTo?.(tab);
   }, [onExitTo]);
 
-  // Notary auctions on the map (Pro members; RLS returns nothing to others).
-  const { isPro } = usePlan();
+  // Notary auctions on the map (every member; RLS: public.is_member()).
   const { auctions } = useAuctions();
   const tracking = useTrackedAuctions();
   const [showAuctions, setShowAuctions] = useState(true);
-  const [auctionId, setAuctionId] = useState<string | null>(null);
+  const [auctionId, setAuctionId] = useState<string | null>(initialAuctionId ?? null);
   const auctionPins = useMemo(
     () =>
       showAuctions
@@ -2485,7 +2496,7 @@ function ActiveListings({
           onSelect={selectFromMap}
           onHover={setHoverId}
           onViewport={onViewport}
-          auctions={isPro ? auctionPins : undefined}
+          auctions={auctionPins}
           selectedAuctionId={auctionId}
           onAuctionSelect={(id) => {
             setPopupId(null);
@@ -2498,7 +2509,7 @@ function ActiveListings({
             <input type="checkbox" checked={searchAsMove} onChange={(e) => setSearchAsMove(e.target.checked)} className="size-3.5 accent-zinc-950" />
             Search as I move the map
           </label>
-          {isPro && auctions.some(isLive) && (
+          {auctions.some(isLive) && (
             <label className="glass inline-flex cursor-pointer select-none items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-semibold text-zinc-900">
               <input type="checkbox" checked={showAuctions} onChange={(e) => setShowAuctions(e.target.checked)} className="size-3.5 accent-zinc-950" />
               Auctions
@@ -3524,14 +3535,8 @@ const SLUG_TAB = {
 
 function Dashboard() {
   const params = useSearchParams();
-  const router = useRouter();
   const { user, ready } = useUser();
-  // Baseline is for members: once accounts are live, signed-out visitors go to log in.
-  // (Until then the dashboard stays open as the demo.)
-  const locked = authConfigured && ready && !user;
-  useEffect(() => {
-    if (locked) router.replace("/login?next=terminal");
-  }, [locked, router]);
+  // Members only: AccessGate (below) sends signed-out visitors to log in.
   const [tab, setTabState] = useState<Tab>(SLUG_TAB[params.get("tab") ?? ""] ?? "Listings");
   const [listingsView, setListingsView] = useState<{
     key: number;
@@ -3539,6 +3544,7 @@ function Dashboard() {
     query?: string;
     openId?: string;
     newToday?: boolean;
+    auctionId?: string;
   }>({
     key: 0,
     district: params.get("district") ?? undefined,
@@ -3587,6 +3593,10 @@ function Dashboard() {
     window.history.replaceState(null, "", `?tab=${TAB_SLUG[t]}`);
     window.scrollTo({ top: 0 });
   }, []);
+  const showAuctionOnMap = useCallback((a: Auction) => {
+    setListingsView((v) => ({ key: v.key + 1, auctionId: a.id }));
+    setTab("Listings");
+  }, [setTab]);
   const openProfile = useCallback(() => setTab("Settings"), [setTab]);
   const openListing = (id: string) => {
     setListingsView((v) => ({ key: v.key + 1, openId: id }));
@@ -3614,7 +3624,7 @@ function Dashboard() {
     requestAnimationFrame(() => document.getElementById("terminal-updates")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
-  if (authConfigured && (!ready || locked))
+  if (authConfigured && (!ready || !user))
     return (
       <div className="grid min-h-screen place-items-center bg-white">
         <span className="size-5 animate-spin rounded-full border-2 border-zinc-950 border-t-transparent" aria-label="Loading" />
@@ -3638,19 +3648,19 @@ function Dashboard() {
               key={listingsView.key}
               members={memberListings}
               watched={watched}
-              onOpenAuctions={() => {
-                setTab("Pro");
-                window.history.replaceState(null, "", "?tab=pro&section=auctions");
-              }}
+              onOpenAuctions={() => setTab("Auctions")}
               initialDistrict={listingsView.district}
               initialQuery={listingsView.query}
               initialOpenId={listingsView.openId}
               initialNewToday={listingsView.newToday}
+              initialAuctionId={listingsView.auctionId}
               onExitTo={(t) => setTab(t)}
             />
           </>
         ) : tab === "Market feed" ? (
           <FeedView profile={me.profile} profileLoading={me.loading} shared={me.shared} onEditProfile={openProfile} onOpenListing={openListing} />
+        ) : tab === "Auctions" ? (
+          <AuctionsTab onShowOnMap={showAuctionOnMap} />
         ) : tab === "Pro" ? (
           <ProView />
         ) : tab === "Settings" ? (
@@ -3686,7 +3696,9 @@ function Dashboard() {
 export default function Page() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-white" />}>
-      <Dashboard />
+      <AccessGate>
+        <Dashboard />
+      </AccessGate>
     </Suspense>
   );
 }

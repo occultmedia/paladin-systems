@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useUser } from "@/lib/auth";
 
-/** Right side of the site nav: Log in / Sign up, or the dashboard once signed in. */
+/** Right side of the site nav: Log in / Request access, or the dashboard once signed in. */
 export function NavAuth({ tone = "light" }: { tone?: "light" | "dark" } = {}) {
   const dark = tone === "dark";
   const { user } = useUser();
@@ -25,11 +25,11 @@ export function NavAuth({ tone = "light" }: { tone?: "light" | "dark" } = {}) {
         Log in
       </Link>
       <Link
-        href="/signup"
+        href="/request-access"
         className={`shine group inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 font-display text-[13px] font-semibold transition-colors ${dark ? "bg-white text-zinc-950 hover:bg-zinc-100" : "bg-zinc-950 text-white hover:bg-zinc-800"}`}
       >
         <RunLine speed={3.5} delay={-1.2} glow={4} />
-        Sign up
+        Request access
         <ArrowUpRight size={14} strokeWidth={2} className="transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
       </Link>
     </div>

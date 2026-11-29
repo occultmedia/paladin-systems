@@ -17,7 +17,7 @@ import { scoreConfidence } from "@/lib/confidence";
 import { marketBrief } from "@/lib/scan-data";
 import { TerminalPreview, type PreviewData } from "@/components/landing/terminal-preview";
 import { MotionRoot, Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
-import { BILLING_LABEL, BILLING_ORDER, CONTACT_EMAIL, PLANS, PLAN_ORDER, SITE_DESCRIPTION, SITE_NAME, SITE_URL, yearlySavings } from "@/lib/site";
+import { BILLING_LABEL, BILLING_ORDER, CONTACT_EMAIL, PLANS, SITE_DESCRIPTION, SITE_NAME, SITE_URL, yearlySavings } from "@/lib/site";
 import { Faq, type FaqItem } from "@/components/landing/faq";
 import {
   ALL_LISTINGS,
@@ -210,7 +210,7 @@ const BRIEF = marketBrief();
 
 /* ── hero: the Baseline map and feed as members see them ────────────────
  * Sample data (aruba-data.ts), shown the way the live app shows it: grouped
- * pins, a home listed by several agencies, a Pro notary auction, the AI
+ * pins, a home listed by several agencies, a notary auction, the AI
  * Signal. No agency or agent names anywhere in the hero.
  * ──────────────────────────────────────────────────────────────────────── */
 
@@ -270,7 +270,7 @@ function heroData() {
   if (clients) add({ ...at(clients), id: "clients", feature: "Interested clients", kind: "3 interested clients", tone: "mint", title: clients.asset_name, detail: "Saved buyers with phone and notes", value: "Call them first when the price drops" });
   if (mine) add({ listingId: `mine-${mine.listing_id}`, id: "mine", feature: "Your own listings", kind: "Your listing · Off-market", tone: "mint", title: `Private villa, ${mine.district}`, detail: "Only you see it · duplicate check: no match", value: usdM(mine.asking_price_usd * 0.96) });
   if (wanted) add({ ...at(wanted), id: "feed", feature: "Market feed", tab: "Market feed", kind: "Buyer request · members only", tone: "mint", title: `3 bd home in ${wanted.district}`, detail: "Posted by a member · open for 14 days", value: `Up to ${usdM(wanted.asking_price_usd * 1.05)} · I'm interested` });
-  if (auction) add({ listingId: "", auctionId: auction.id, id: "auction", feature: "Notary auctions · Pro", tab: "Pro", kind: "Notary auction · Pro", tone: "warn", title: auction.title, detail: "Next Thursday · 10:00 · from the notaries' public notices", value: "Tracked: in your calendar, alert the day before" });
+  if (auction) add({ listingId: "", auctionId: auction.id, id: "auction", feature: "Notary auctions", tab: "Auctions", kind: "Notary auction", tone: "warn", title: auction.title, detail: "Next Thursday · 10:00 · from the notaries' public notices", value: "Tracked: in your calendar, alert the day before" });
   add({ listingId: "", id: "csv", feature: "CSV export", kind: "Export CSV", tone: "mint", title: `${live.filter((l) => l.status === "For sale").length} listings, your filters`, detail: "Every column you see, into your own spreadsheet", value: "baseline-listings.csv" });
 
   // the map: one grouped pin per home, as get_map_pins returns them
@@ -371,7 +371,7 @@ function liveHero(sc: Showcase) {
     ? { id: "hero-auction", lat: p.auction.lat, lng: p.auction.lng, title: `${p.auction.property_type ?? "Property"} in ${p.auction.district ?? "Aruba"}`, tracked: true }
     : null;
   if (p.auction && auction)
-    add({ listingId: "", auctionId: auction.id, id: "auction", feature: "Notary auctions · Pro", tab: "Pro", kind: "Notary auction · Pro", tone: "warn", title: auction.title, detail: `${new Date(p.auction.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/Aruba" })} · ${astTime(p.auction.date)}${p.auction.tenure ? ` · ${p.auction.tenure}` : ""}`, value: "Track Auction Date: calendar and alert" });
+    add({ listingId: "", auctionId: auction.id, id: "auction", feature: "Notary auctions", tab: "Auctions", kind: "Notary auction", tone: "warn", title: auction.title, detail: `${new Date(p.auction.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/Aruba" })} · ${astTime(p.auction.date)}${p.auction.tenure ? ` · ${p.auction.tenure}` : ""}`, value: "Track Auction Date: calendar and alert" });
   add({ listingId: "", id: "csv", feature: "CSV export", kind: "Export CSV", tone: "mint", title: `${c.for_sale} listings for sale`, detail: "Every column and filter you set, in your spreadsheet", value: "baseline-listings.csv" });
 
   const pins: MapPin[] = sc.pins.map((g) => ({
@@ -495,7 +495,7 @@ const AUDIENCES: Audience[] = [
       "Price with proof: $/m² against comparable homes in the same district.",
       "Save interested clients on each listing. When the price drops, call them first.",
     ],
-    cta: { label: "Start as an agent", href: "/signup" },
+    cta: { label: "Request access as an agent", href: "/request-access" },
     visual: <AgentMorningCard m={AGENT_AM} />,
   },
   {
@@ -517,9 +517,9 @@ const AUDIENCES: Audience[] = [
     points: [
       "AI flags homes priced 20% or more below similar homes every morning.",
       "Full price history and a Confidence Score on every listing for quick diligence.",
-      "Notary auctions on the map with Pro, plus off-market deals on the members-only Market feed.",
+      "Notary auctions on the map with their dates, plus off-market deals on the members-only Market feed.",
     ],
-    cta: { label: "Join as an investor", href: "/signup" },
+    cta: { label: "Request access as an investor", href: "/request-access" },
     visual: <InvestorPostCard ex={INVESTOR} />,
   },
 ];
@@ -545,8 +545,8 @@ const FEATURES: Array<[typeof Rss, string, string]> = [
   [Handshake, "Market feed", "The one page every member sees: off-market deals, buyer requests and rentals."],
   [MapIcon, "3D map", "The island in 3D, with filters and a list that follows the map as you move."],
   [FileSpreadsheet, "CSV export", "Take any filtered list into your own spreadsheet."],
-  [Gavel, "Notary auctions · Pro", "Aruba's property auctions on the map, with date, time and status."],
-  [CalendarClock, "Track Auction Date · Pro", "Add an auction to your calendar and get an alert before the day."],
+  [Gavel, "Notary auctions", "Aruba's property auctions on the map and in their own tab, with date, time and status."],
+  [CalendarClock, "Track Auction Date", "Add an auction to your calendar and get an alert before the day."],
 ];
 
 
@@ -557,7 +557,7 @@ const jsonLd = {
   description: SITE_DESCRIPTION,
   url: SITE_URL,
   brand: { "@type": "Organization", name: SITE_NAME, url: SITE_URL, email: CONTACT_EMAIL },
-  offers: PLAN_ORDER.flatMap((p) =>
+  offers: (["standard"] as const).flatMap((p) =>
     BILLING_ORDER.map((b) => ({
       "@type": "Offer",
       name: `${PLANS[p].name}, ${BILLING_LABEL[b].toLowerCase()}`,
@@ -627,7 +627,7 @@ const FAQ: FaqItem[] = [
     a: "A score from 0 to 100 for how sure Baseline is that a listing is really still for sale. Agency sites often leave listings up long after a deal closes. The score starts at 100 and drops when a listing disappears from its source website, stays on the market for more than 6 months (more again after a year), or keeps the same price for more than 4 months.",
   },
   {
-    q: "What are the notary auctions in Pro?",
+    q: "What are the notary auctions?",
     a: "Aruba's notaries publish the properties they will auction (executieveilingen). Baseline reads those public notices every morning and puts each auction on the map with its date, time, place and status, and follows it when it is postponed or cancelled. Tap Track Auction Date to add it to your calendar and get an alert before the day. The text of the notaries' documents is not stored.",
   },
   {
@@ -648,7 +648,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "How much does it cost?",
-    a: `Two plans, billed monthly or once a year. Standard is $${PLANS.standard.price.monthly} a month or $${PLANS.standard.price.yearly} a year (saves $${yearlySavings("standard")}) and has every agency listing, the value signals, watchlist and Market feed. Pro is $${PLANS.pro.price.monthly} a month or $${PLANS.pro.price.yearly.toLocaleString("en-US")} a year (saves $${yearlySavings("pro")}) and adds Aruba's notary property auctions with calendar tracking and alerts; listings from social media and Airbnb rental income by area are coming to Pro next. You can move from Standard to Pro in Settings. Teams that need several seats can contact us for team access.`,
+    a: `One plan, billed monthly or once a year: Standard is $${PLANS.standard.price.monthly} a month or $${PLANS.standard.price.yearly} a year (saves $${yearlySavings("standard")}). It has every agency listing, the value signals, notary auctions with calendar tracking, the watchlist and the Market feed. Request access, and we e-mail you the payment details; your account opens once it is paid. Teams that need several seats can contact us for team access.`,
   },
   {
     q: "My agency's listings are missing or wrong. What do I do?",
@@ -763,7 +763,7 @@ export default async function Home() {
           <div className="mx-auto max-w-[1240px] px-5 py-16 sm:px-6 sm:py-24">
             <div className="flex flex-wrap items-end justify-between gap-6">
               <SectionHeading eyebrow="Features" title="Everything in one dashboard." />
-              <PrimaryCta>See the dashboard</PrimaryCta>
+              <PrimaryCta href="/request-access">Request access</PrimaryCta>
             </div>
             <Stagger className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" gap={0.05}>
               {FEATURES.map(([Icon, k, v]) => (
@@ -786,7 +786,7 @@ export default async function Home() {
           <div className="mx-auto max-w-[1240px] px-5 py-16 sm:px-6 sm:py-24">
             <Reveal className="text-center">
               <Eyebrow>Pricing</Eyebrow>
-              <h2 className="mt-4 font-display text-[30px] font-bold tracking-tight text-zinc-950 sm:text-[44px]">Two plans. Monthly or yearly.</h2>
+              <h2 className="mt-4 font-display text-[30px] font-bold tracking-tight text-zinc-950 sm:text-[44px]">One plan. Monthly or yearly.</h2>
               <div className="mt-6">
                 <BillingToggle />
               </div>
@@ -799,15 +799,12 @@ export default async function Home() {
               <div className="absolute -right-6 -top-6 size-[260px] rounded-full bg-[#d8f7b8] blur-3xl" />
               <div className="hero-grain absolute inset-0 opacity-[0.25] mix-blend-overlay" />
             </div>
-            <Stagger className="relative grid gap-5 md:grid-cols-2 lg:grid-cols-3" gap={0.12}>
-              <StaggerItem className="relative rounded-3xl border border-white/80 bg-white/50 shadow-[inset_0_1px_0_rgb(255_255_255/0.95),inset_0_0_0_1px_rgb(255_255_255/0.35),0_24px_60px_-28px_rgb(10_10_10/0.35)] ring-1 ring-zinc-950/[0.06] backdrop-blur-2xl backdrop-saturate-150 p-7 sm:p-10">
-                <PlanPrice plan="standard" />
-              </StaggerItem>
+            <Stagger className="relative mx-auto grid max-w-[780px] gap-5 md:grid-cols-[1.25fr_1fr]" gap={0.12}>
               <StaggerItem className="relative rounded-3xl border border-white/80 bg-white/50 shadow-[inset_0_1px_0_rgb(255_255_255/0.95),inset_0_0_0_1px_rgb(255_255_255/0.35),0_24px_60px_-28px_rgb(10_10_10/0.35)] ring-1 ring-zinc-950/[0.06] backdrop-blur-2xl backdrop-saturate-150 p-7 sm:p-10">
                 <RunLine speed={9} width={2} />
-                <PlanPrice plan="pro" />
+                <PlanPrice plan="standard" />
               </StaggerItem>
-              <StaggerItem className="flex flex-col justify-between md:col-span-2 lg:col-span-1 rounded-3xl border border-white/80 bg-white/50 shadow-[inset_0_1px_0_rgb(255_255_255/0.95),inset_0_0_0_1px_rgb(255_255_255/0.35),0_24px_60px_-28px_rgb(10_10_10/0.35)] ring-1 ring-zinc-950/[0.06] backdrop-blur-2xl backdrop-saturate-150 p-7 sm:p-10">
+              <StaggerItem className="flex flex-col justify-between rounded-3xl border border-white/80 bg-white/50 shadow-[inset_0_1px_0_rgb(255_255_255/0.95),inset_0_0_0_1px_rgb(255_255_255/0.35),0_24px_60px_-28px_rgb(10_10_10/0.35)] ring-1 ring-zinc-950/[0.06] backdrop-blur-2xl backdrop-saturate-150 p-7 sm:p-10">
                 <div>
                   <p className="font-display text-[18px] font-bold text-zinc-950">Teams &amp; data access</p>
                   <p className="mt-4 font-display text-[40px] font-bold leading-none text-zinc-950">Custom</p>
@@ -871,14 +868,14 @@ export default async function Home() {
               </h2>
             </Reveal>
             <div className="flex flex-wrap gap-3">
-              <PrimaryCta light href="/signup">
-                Create your account
+              <PrimaryCta light href="/request-access">
+                Request access
               </PrimaryCta>
               <Link
-                href={DASHBOARD}
+                href="/login"
                 className="glass-dark inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-display text-[14px] font-semibold text-white transition-colors hover:bg-white/15"
               >
-                See the dashboard
+                Member log in
               </Link>
             </div>
           </div>

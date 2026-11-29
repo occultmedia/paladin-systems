@@ -1,18 +1,7 @@
-import type { Metadata } from "next";
-import { AuthShell, SignupForm } from "@/components/auth/auth-forms";
-import { MARKET_TOTAL, marketBrief, scanRows } from "@/lib/scan-data";
-import { billingOf, planOf } from "@/lib/site";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Create your account | Baseline",
-  description: "Sign up for Baseline: Aruba real estate market intelligence, read by AI every morning.",
-};
-
-export default async function SignupPage({ searchParams }: { searchParams: Promise<{ plan?: string; billing?: string }> }) {
-  const { plan, billing } = await searchParams;
-  return (
-    <AuthShell rows={scanRows()} total={MARKET_TOTAL} headline={marketBrief().headline}>
-      <SignupForm initialPlan={planOf(plan)} initialBilling={billingOf(billing)} />
-    </AuthShell>
-  );
+/** Sign-up became "Request access" (29 November 2026); old links still land on the form. */
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ billing?: string }> }) {
+  const { billing } = await searchParams;
+  redirect(billing === "yearly" ? "/request-access?billing=yearly" : "/request-access");
 }
