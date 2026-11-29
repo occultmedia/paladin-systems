@@ -1,11 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useLayoutEffect, useRef, useState } from "react";
 
 /*
  * Brand: the product is "Baseline" (named Terminal until 28 Nov 2026), powered by Sequence Data.
- * Logo: BASELINE with a line through the middle and a light running along it (BaselineLogo).
+ * Logo: BASELINE with a lime glow sweeping through the letters (BaselineLogo).
  *  - sd-lockup-*.png   : "SD | Sequence Data" lockup (from public/brand/sequence-data-logo-2026.webp)
  *  - sd-monogram-*.png : the SD monogram alone
  *  - sd-icon.png       : white SD on black square (favicon / app icon)
@@ -37,63 +36,27 @@ export function SequenceMonogram({ className = "h-6 w-auto", tone = "black" }: {
 
 /**
  * The Baseline logo (29 November 2026): BASELINE in letter-spaced Inter Tight
- * capitals with one line running straight through the middle of the letters,
- * from the B to the E and no further; a lime light runs along it, then rests,
- * on a loop.
- * All in one light-grey ink. (Until 29 Nov the line rose into a house outline
- * and ran under the name.)
+ * capitals, light grey, with a lime glow that sweeps through the letters from
+ * left to right, then rests, on a loop (still when motion is reduced).
+ * Before: a line through the middle of the name; before that a house outline.
  *
- * `size` is the type size in px; the line scales with it.
+ * `size` is the type size in px.
  */
 export function BaselineLogo({ tone = "black", size = 19, run = true, className = "" }: { tone?: Tone; size?: number; run?: boolean; className?: string }) {
-  // light grey line and name (28 November 2026): quiet, still readable on white (#8E9299) and on dark (#D4D4D8)
+  // light grey name (28 November 2026): quiet, still readable on white (#8E9299) and on dark (#D4D4D8)
   const ink = tone === "black" ? "#8E9299" : "#D4D4D8";
   const tracking = 0.3; // letter spacing; the last letter's is taken back so the name ends with the E
-  const stroke = Math.max(1, Math.round((size / 14) * 2) / 2);
-  const box = Math.round(size * 1.2); // the line box the name sits in
-  const mid = Math.round(box * 0.5 * 10) / 10; // through the middle of the capitals
-
-  // The line spans the whole name: measure it (a first guess before the font is laid out).
-  const textRef = useRef<HTMLSpanElement>(null);
-  const [textW, setTextW] = useState(() => Math.round(size * 8 * 0.95));
-  useLayoutEffect(() => {
-    const el = textRef.current;
-    if (!el) return;
-    const measure = () => setTextW(Math.round(el.getBoundingClientRect().width));
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    document.fonts?.ready.then(measure).catch(() => {});
-    return () => ro.disconnect();
-  }, [size]);
-  // the name's box ends with the spacing after the E: the line stops at the E itself
-  const total = Math.max(1, textW - Math.round(size * tracking));
-  const d = `M0 ${mid} H${total}`;
-
+  const type: React.CSSProperties = { fontSize: size, letterSpacing: `${tracking}em`, marginRight: `-${tracking}em`, lineHeight: 1.2 };
   return (
-    <span className={`relative inline-flex items-center leading-none ${className}`} style={{ height: box }} aria-label="Baseline" role="img">
-      {/* the line, behind the letters: it shows between them, from the B to the E */}
-      <svg width={total} height={box} viewBox={`0 0 ${total} ${box}`} fill="none" aria-hidden className="absolute left-0 top-0 overflow-visible">
-        <path d={d} stroke={ink} strokeWidth={stroke} strokeLinecap="butt" pathLength={1000} />
-      </svg>
-      <span
-        ref={textRef}
-        aria-hidden
-        className="relative font-[family-name:var(--font-wordmark)] font-semibold uppercase"
-        style={{ fontSize: size, letterSpacing: `${tracking}em`, marginRight: `-${tracking}em`, color: ink, lineHeight: `${box}px` }}
-      >
+    <span className={`relative inline-flex items-center leading-none ${className}`} aria-label="Baseline" role="img">
+      <span aria-hidden className="relative font-[family-name:var(--font-wordmark)] font-semibold uppercase" style={{ ...type, color: ink }}>
         Baseline
       </span>
       {run && (
-        // the brand's running light, over the letters: a glowing lime comet along the line (still when motion is reduced)
-        <svg width={total} height={box} viewBox={`0 0 ${total} ${box}`} fill="none" aria-hidden className="pointer-events-none absolute left-0 top-0 overflow-visible">
-          <g className="baseline-logo-run" strokeLinecap="round" fill="none">
-            <path d={d} pathLength={1000} stroke="#ACFA68" strokeWidth={stroke * 5} className="blur l140" />
-            <path d={d} pathLength={1000} stroke="rgb(150 232 84 / 0.55)" strokeWidth={stroke * 1.2} className="l220" />
-            <path d={d} pathLength={1000} stroke="#ACFA68" strokeWidth={stroke * 1.4} className="l110" />
-            <path d={d} pathLength={1000} stroke="#F4FFE8" strokeWidth={stroke * 1.6} className="l22" />
-          </g>
-        </svg>
+        // the brand's running light: a lime glow passing through the same letters
+        <span aria-hidden className="baseline-logo-shine pointer-events-none absolute left-0 top-0 font-[family-name:var(--font-wordmark)] font-semibold uppercase" style={type}>
+          Baseline
+        </span>
       )}
     </span>
   );
