@@ -15,10 +15,13 @@ What a card gives: name, area ("Bakval (Noord)"), type, bedrooms, bathrooms
 "Price Reduced"), the photo and the listing page. No map pin (placed by the
 area it names) and no description.
 
-The one size is sometimes the house (260 m² for a 3-bedroom villa) and
-sometimes the plot (2,694 m² "and lease land"); the card does not say which,
-so it is kept in the text and in extra, not as built or lot size, and these
-listings get no value signal from it.
+For homes the one size is sometimes the house (260 m² for a 3-bedroom villa)
+and sometimes the plot (2,694 m² "and lease land", 1,600 m² for a 2-bedroom
+flat); the card does not say which, so it is kept in the text and in extra,
+not as built or lot size, and homes get no value signal from it. For vacant
+land it is the plot, and is kept as the lot size. "SOLD" before the photo and
+an "Under Contract" badge set the status; "Full Ownership" in the name is
+eigendom, "Lease Land" erfpacht.
 
 It is a snapshot: nothing refreshes it at night, and a home that sells stays
 listed until a newer saved page is imported (then archive the ones that are
@@ -42,12 +45,12 @@ from .parsing import clean, parse_number
 
 SITE = "https://century21aruba.com"
 CARD = re.compile(
-    r"\[!\[(?P<alt>[^\]]*)\]\((?P<photo>https://static\.century21aruba\.com/[^)\s]+)\)\]\((?P<url>https://century21aruba\.com/en/d/[^\s)]+?-(?P<id>\d+))(?:\s+\"[^\"]*\")?\)"
+    r"\[(?P<sold>SOLD)?!\[(?P<alt>[^\]]*)\]\((?P<photo>https://static\.century21aruba\.com/[^)\s]+)\)\]\((?P<url>https://century21aruba\.com/en/d/[^\s)]+?-(?P<id>\d+))(?:\s+\"[^\"]*\")?\)"
     r"\s*(?P<badge>[A-Za-z][A-Za-z ]{2,30}?)?\s*"
     r"US\$\s*(?P<price>[\d,]+)\s*\[\*\*(?P<title>.+?)\*\*(?P<area>.+?)\*\*(?P<type>.+?)\*\*\s*(?P<facts>[^_\]]*?)_\d+/\d+_\]",
     re.S,
 )
-TYPES = {"single family homes": "House", "condos": "Condo", "condominiums": "Condo", "townhouses": "Townhouse", "land": "Land", "lots": "Land", "commercial": "Commercial"}
+TYPES = {"vacant land": "Land", "single family homes": "House", "condos/apartments": "Condo", "condos": "Condo", "apartments": "Condo", "condominiums": "Condo", "townhouses": "Townhouse", "land": "Land", "lots": "Land", "commercial": "Commercial"}
 
 
 def baths_of(v: str) -> float | None:
@@ -59,17 +62,19 @@ def baths_of(v: str) -> float | None:
 def parse_cards(text: str) -> list[dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     for m in CARD.finditer(text):
-        facts = [f.strip() for f in m.group("facts").split("·")]
-        beds = int(facts[0]) if facts and facts[0].isdigit() else None
-        baths = baths_of(facts[1]) if len(facts) > 1 else None
-        view = facts[2] if len(facts) > 2 and "m²" not in facts[2] else None
+        # homes: "10 · 8½+ · Pool View · 1,147 m²"; land: "Inland View · 13,585 m²"; some have no size
+        facts = [f.strip() for f in m.group("facts").split("·") if f.strip()]
+        counts = [f for f in facts if re.fullmatch(r"\d+(½)?\+?", f)]
+        beds = int(counts[0]) if counts else None
+        baths = baths_of(counts[1]) if len(counts) > 1 else None
+        view = next((f for f in facts if f not in counts and "m²" not in f), None)
         size = next((parse_number(f.replace("m²", "")) for f in facts if "m²" in f), None)
         area = clean(m.group("area"))
         place, district = (re.match(r"^(.*?)\s*\((.*?)\)$", area).groups() if re.match(r"^.*\(.*\)$", area) else (area, None))
         out.setdefault(m.group("id"), {
             "source_url": m.group("url"),
             "id": m.group("id"),
-            "title": clean(m.group("title")),
+            "title": clean(m.group("title").replace("\\|", "|")),
             "place": clean(place),
             "district": clean(district),
             "type": clean(m.group("type")),
@@ -79,6 +84,7 @@ def parse_cards(text: str) -> list[dict[str, Any]]:
             "size_m2": size,
             "price": parse_number(m.group("price")),
             "badge": clean(m.group("badge")),
+            "sold": bool(m.group("sold")),
             "photo": m.group("photo"),
         })
     return list(out.values())
@@ -119,11 +125,17 @@ class Century21ImportSpider(BaseSpider):
         if kind == "House" and re.search(r"town ?house", title, re.I):
             kind = "Townhouse"
         size = card.get("size_m2")
+        is_land = kind == "Land"
         lease = bool(re.search(r"lease ?land|erfpacht", title, re.I))
+        owned = bool(re.search(r"full ownership|property land|eigendom", title, re.I))
+        badge = (card.get("badge") or "").lower()
+        status = "Sold" if card.get("sold") or badge == "sold" else "Under contract" if re.search(r"contract|pending|reserved", badge) else "For sale"
         text = "\n".join(x for x in [
             f"{card['type']} in {card['place']}{', ' + card['district'] if card.get('district') else ''}.",
             f"{card['view']}." if card.get("view") else None,
-            f"Size given by the agency: {size:,.0f} m² (house or plot not stated)." if size else None,
+            # land: the one size is the plot; homes: house or plot, not stated
+            None if is_land or not size else f"Size given by the agency: {size:,.0f} m² (house or plot not stated).",
+            "Full ownership land (eigendom)." if owned else None,
             "Listed with lease land." if lease else None,
         ] if x)
         return {
@@ -135,19 +147,19 @@ class Century21ImportSpider(BaseSpider):
             "raw_price": card["price"],
             "raw_currency": "USD",
             "price_text": f"US$ {card['price']:,.0f}" if card.get("price") else None,
-            "raw_beds": card.get("beds"),
-            "raw_baths": card.get("baths"),
+            "raw_beds": None if is_land else card.get("beds"),
+            "raw_baths": None if is_land else card.get("baths"),
             "raw_property_type": kind,
-            "raw_status": "For sale",
+            "raw_status": status,
             "raw_built_area": None,  # see the module docstring: one size, house or plot not stated
-            "raw_lot_area": None,
-            "raw_tenure": "Erfpacht" if lease else None,
+            "raw_lot_area": f"{size:.0f} m²" if is_land and size else None,
+            "raw_tenure": "Erfpacht" if lease else "Eigendom" if owned else None,
             "raw_description": text,
             "raw_agent": None,
             "raw_photos": [card["photo"]] if card.get("photo") else [],
             "raw_lat": None,
             "raw_lng": None,
-            "extra": {"import": self.path.name, "badge": card.get("badge"), "view": card.get("view"), "size_m2_unstated": size, "type": card.get("type")},
+            "extra": {"import": self.path.name, "badge": card.get("badge"), "view": card.get("view"), "size_m2_unstated": None if is_land else size, "type": card.get("type")},
         }
 
     def is_closed(self, card: dict[str, Any]) -> bool:
