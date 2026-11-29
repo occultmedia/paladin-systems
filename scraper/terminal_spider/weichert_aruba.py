@@ -52,9 +52,10 @@ TAXONOMIES = ("property_status", "property_type", "property_area", "property_cit
 LAT, LNG = (12.38, 12.68), (-70.10, -69.83)
 
 # agreed but not closed, as a status (ID Realty, HKG) or a label (Weichert)
-PENDING = {"under contract", "sale in progress", "on hold", "in process", "pending", "reserved"}
+PENDING = {"under contract", "sale in progress", "on hold", "sale on hold", "in process", "pending", "reserved"}
 
-FOR_SALE = {"for sale", "new listing", "new costruction", "new construction", "reduced price", "resale", "open house", "foreclosures"}
+FOR_SALE = {"for sale", "new listing", "new costruction", "new construction", "reduced price", "resale", "open house", "foreclosures",
+            "pre-construction", "for auction"}  # JZ Realty: new-build units, and a sale by auction
 
 
 def meta(item: dict[str, Any], key: str) -> str:
