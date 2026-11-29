@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Mail } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { AIBadge, AIMarketScan, Spotlight, type ScanRow } from "@/components/ai/ai-visuals";
 import { Wordmark } from "@/components/logo";
-import { markWelcome } from "@/components/dashboard/welcome-splash";
+import { LoginCurtain, markWelcome } from "@/components/dashboard/welcome-splash";
 import { StandardBadge } from "@/components/pro-badge";
 import { HEARD_FROM, REQUEST_ROLES, checkRequest, type AccessRequest, type AccessResult, type HeardFrom } from "@/lib/access";
 import { logIn, sendReset, supabase, updatePassword, type AuthResult, type Role } from "@/lib/auth";
@@ -232,6 +232,7 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AuthResult | null>(null);
+  const [curtain, setCurtain] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -241,13 +242,14 @@ export function LoginForm() {
     setBusy(false);
     if (r.ok) {
       markWelcome();
-      return router.push("/dashboard?tab=listings");
+      return setCurtain(true); // fade to dark, then open the dashboard (and the welcome)
     }
     setResult(r);
   };
 
   return (
     <>
+      {curtain && <LoginCurtain onDark={() => router.push("/dashboard?tab=listings")} />}
       <h1 className="font-display text-[32px] font-bold tracking-tight text-zinc-950">Welcome back</h1>
       <p className="mt-2 text-[15px] text-zinc-500">Log in to see today&apos;s market briefing.</p>
       <form onSubmit={submit} className="mt-8 space-y-5">

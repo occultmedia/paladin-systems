@@ -80,7 +80,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}',
+              'try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}' +
+              // after signing out (components/dashboard/welcome-splash.tsx): start dark and fade up
+              'try{if(sessionStorage.getItem("baseline.arrive")){sessionStorage.removeItem("baseline.arrive");document.documentElement.classList.add("arrive-dark")}}catch(e){}',
           }}
         />
         <a

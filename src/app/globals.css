@@ -624,6 +624,24 @@ body {
   .baseline-logo-shine { display: none; }
 }
 
+/* ── Arriving after signing out (app/layout.tsx sets .arrive-dark before the
+   first paint): the page starts in the goodbye screen's dark and fades up. */
+html.arrive-dark body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background: #0b0c0a;
+  pointer-events: none;
+  animation: arrive-fade 1.4s cubic-bezier(0.4, 0, 0.2, 1) 0.2s forwards;
+}
+@keyframes arrive-fade {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.arrive-dark body::after { animation-duration: 0.3s; animation-delay: 0s; }
+}
+
 /* ── Glass: frosted panels that float over maps, images and gradients ─── */
 @utility glass {
   background-color: rgb(255 255 255 / 0.62);

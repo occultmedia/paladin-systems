@@ -44,7 +44,7 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
         )}
       </>
     );
-  if (access !== "pending") return <div className="min-h-screen bg-zinc-950" />;
+  if (access !== "pending") return <div className="min-h-screen bg-[#0B0C0A]" />;
 
   return (
     <>

@@ -26,6 +26,7 @@ import { useProfile } from "@/lib/profile";
 const KEY = "baseline.welcome";
 const DURATION = 3000; // ms the welcome holds before it fades into the dashboard
 const EASE = [0.22, 1, 0.36, 1] as const;
+const CALM = [0.4, 0, 0.2, 1] as const; // slow in, slow out: the fades in and out of the screen
 const STEPS = ["Signing you in", "Reading today's market", "Loading your watchlist", "Ready"];
 const BYE_DURATION = 2400; // ms the goodbye holds before signing out
 const BYE_STEPS = ["Saving your session", "Closing the market", "Signing you out", "Signed out"];
@@ -69,15 +70,35 @@ function useFirstName() {
 }
 
 export function WelcomeSplash({ onDone }: { onDone: () => void }) {
-  return <LaserSplash eyebrow="Welcome back" steps={STEPS} duration={DURATION} onDone={onDone} />;
+  // the login page has already faded to dark (LoginCurtain): appear on that dark, dissolve into the dashboard
+  return <LaserSplash eyebrow="Welcome back" steps={STEPS} duration={DURATION} enter="on-dark" leave="dissolve" onDone={onDone} />;
 }
 
 /** The sign-out screen: the same lasers, running the other way, "See you soon" and the name. */
 export function GoodbyeSplash({ onDone }: { onDone: () => void }) {
-  return <LaserSplash eyebrow="See you soon" steps={BYE_STEPS} duration={BYE_DURATION} reverse onDone={onDone} />;
+  // fade in over the dashboard; at the end the words fade and the dark stays, until the homepage fades up from it
+  return <LaserSplash eyebrow="See you soon" steps={BYE_STEPS} duration={BYE_DURATION} reverse enter="fade" leave="stay-dark" onDone={onDone} />;
 }
 
-function LaserSplash({ eyebrow, steps: STEPS, duration, reverse = false, onDone }: { eyebrow: string; steps: string[]; duration: number; reverse?: boolean; onDone: () => void }) {
+function LaserSplash({
+  eyebrow,
+  steps: STEPS,
+  duration,
+  reverse = false,
+  enter,
+  leave,
+  onDone,
+}: {
+  eyebrow: string;
+  steps: string[];
+  duration: number;
+  reverse?: boolean;
+  /** "on-dark": the page behind is already dark, show at once; "fade": fade in over the page */
+  enter: "on-dark" | "fade";
+  /** "dissolve": the whole screen fades into the page; "stay-dark": only the words fade, the dark stays */
+  leave: "dissolve" | "stay-dark";
+  onDone: () => void;
+}) {
   const reduce = useReducedMotion();
   const name = useFirstName();
   const [step, setStep] = useState(0);
@@ -105,9 +126,9 @@ function LaserSplash({ eyebrow, steps: STEPS, duration, reverse = false, onDone 
           aria-live="polite"
           aria-label={`${eyebrow}, ${name}`}
           onClick={() => setLeaving(true)}
-          initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.02, filter: "blur(4px)" }}
-          transition={{ duration: 0.45, ease: EASE }}
+          initial={{ opacity: enter === "fade" ? 0 : 1 }}
+          animate={{ opacity: 1, transition: { duration: reduce ? 0.3 : 0.9, ease: CALM } }}
+          exit={leave === "dissolve" ? { opacity: 0, transition: { duration: reduce ? 0.4 : 1.3, ease: CALM } } : { opacity: 1, transition: { duration: 0.9 } }}
           className="fixed inset-0 z-[3000] grid cursor-pointer place-items-center overflow-hidden bg-[#0B0C0A] font-sans text-white antialiased"
         >
           <GrainField variant="ink" className="-z-10" />
@@ -156,15 +177,18 @@ function LaserSplash({ eyebrow, steps: STEPS, duration, reverse = false, onDone 
             </div>
           )}
 
-          <div className="relative flex w-full max-w-[640px] flex-col items-center px-6 text-center">
-            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE }}>
+          <motion.div
+            className="relative flex w-full max-w-[640px] flex-col items-center px-6 text-center"
+            exit={{ opacity: 0, y: -6, filter: "blur(2px)", transition: { duration: 0.8, ease: CALM } }}
+          >
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: CALM, delay: 0.2 }}>
               <BaselineLogo tone="white" size={18} />
             </motion.div>
 
             <motion.p
               initial={{ opacity: 0, letterSpacing: "0.5em" }}
               animate={{ opacity: 1, letterSpacing: "0.28em" }}
-              transition={{ duration: 0.6, ease: EASE, delay: 0.1 }}
+              transition={{ duration: 1.1, ease: CALM, delay: 0.4 }}
               className="mt-10 font-mono text-[11px] uppercase text-[#ACFA68] sm:text-[12px]"
             >
               {eyebrow}
@@ -175,9 +199,9 @@ function LaserSplash({ eyebrow, steps: STEPS, duration, reverse = false, onDone 
                 <motion.span
                   key={`${ch}-${i}`}
                   className="inline-block [text-shadow:0_0_18px_rgb(172_250_104/0.45)]"
-                  initial={{ opacity: 0, y: reduce ? 0 : 18, filter: reduce ? "none" : "blur(8px)" }}
+                  initial={{ opacity: 0, y: reduce ? 0 : 10, filter: reduce ? "none" : "blur(6px)" }}
                   animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  transition={{ duration: 0.45, ease: EASE, delay: 0.2 + i * 0.03 }}
+                  transition={{ duration: 0.9, ease: CALM, delay: 0.55 + i * 0.04 }}
                 >
                   {ch}
                 </motion.span>
@@ -208,7 +232,7 @@ function LaserSplash({ eyebrow, steps: STEPS, duration, reverse = false, onDone 
                 </motion.span>
               </AnimatePresence>
             </div>
-          </div>
+          </motion.div>
 
           <p className="absolute bottom-6 text-[10.5px] text-zinc-600">Click or press any key to skip</p>
         </motion.div>
@@ -221,6 +245,15 @@ function LaserSplash({ eyebrow, steps: STEPS, duration, reverse = false, onDone 
 
 const SIGN_OUT = "baseline:sign-out";
 
+/** The next page load starts dark and fades up (the script in app/layout.tsx, .arrive-dark in globals.css). */
+function markArrival() {
+  try {
+    window.sessionStorage.setItem("baseline.arrive", "1");
+  } catch {
+    /* storage blocked: the homepage just appears */
+  }
+}
+
 /** Sign out with the goodbye screen (inside the dashboard; elsewhere it signs out at once). */
 export function signOutWithGoodbye() {
   if (!window.dispatchEvent(new CustomEvent(SIGN_OUT, { cancelable: true }))) return; // a host is playing it
@@ -232,6 +265,7 @@ export function signOutWithGoodbye() {
 /** Plays the goodbye when a sign-out button is pressed, then signs out and opens the homepage. */
 export function GoodbyeHost() {
   const [on, setOn] = useState(false);
+  const [out, setOut] = useState(false);
   useEffect(() => {
     const start = (e: Event) => {
       e.preventDefault(); // tells signOutWithGoodbye this host takes it from here
@@ -241,14 +275,32 @@ export function GoodbyeHost() {
     return () => window.removeEventListener(SIGN_OUT, start);
   }, []);
   if (!on) return null;
+  if (out) return <div aria-hidden className="fixed inset-0 z-[3000] bg-[#0B0C0A]" />; // dark until the homepage loads
   return (
     <GoodbyeSplash
       onDone={() => {
+        setOut(true);
+        markArrival();
         // signed out only now, so the screen could still show the member's name;
         // a full page load on purpose: nothing of the signed-in session stays in memory
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         void logOut().then(() => window.location.assign("/"));
       }}
+    />
+  );
+}
+
+/** After logging in: the login page fades to the welcome screen's dark, then the dashboard opens behind it. */
+export function LoginCurtain({ onDark }: { onDark: () => void }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      aria-hidden
+      className="fixed inset-0 z-[3000] bg-[#0B0C0A]"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reduce ? 0.2 : 0.7, ease: CALM }}
+      onAnimationComplete={onDark}
     />
   );
 }
