@@ -1,8 +1,8 @@
 "use client";
 
 /*
- * The welcome screen after logging in (29 November 2026): deep black with soft,
- * slowly drifting lime and graphite glows, and one frosted glass card with the
+ * The welcome screen after logging in (29 November 2026): the brand's grainy
+ * lime-to-black gradient with soft, slowly drifting glows, and one frosted glass card with the
  * Baseline logo, "Welcome back", the member's own first name and a fine lime
  * progress line while the dashboard loads behind it.
  *
@@ -20,6 +20,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { BaselineLogo } from "@/components/logo";
+import { GrainField } from "@/components/landing/grain-field";
 import { displayName, logOut, useUser } from "@/lib/auth";
 import { useProfile } from "@/lib/profile";
 
@@ -132,6 +133,8 @@ function LaserSplash({
         >
           {/* deep black with a few large, soft glows that drift slowly: lime and graphite, like the site's sections */}
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+            {/* the brand's grainy lime-to-black gradient: rising from below to welcome, from the corner like a setting light to say goodbye */}
+            <GrainField variant={reverse ? "corner" : "rise"} particles={false} className={reverse ? "" : "opacity-80"} />
             {[
               { c: "bg-lime/[0.22]", s: "size-[46vmax]", at: "left-[-12vmax] top-[-14vmax]", x: [0, 40, 0], y: [0, 30, 0], d: 14 },
               { c: "bg-[#2a3a1c]/70", s: "size-[52vmax]", at: "right-[-18vmax] bottom-[-20vmax]", x: [0, -36, 0], y: [0, -24, 0], d: 16 },
@@ -148,7 +151,7 @@ function LaserSplash({
               />
             ))}
             <div className="hero-grain absolute inset-0 opacity-[0.12] mix-blend-overlay" />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgb(0_0_0/0.55))]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgb(0_0_0/0.35))]" />
           </div>
 
           {/* one frosted glass card */}
@@ -170,7 +173,7 @@ function LaserSplash({
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1, ease: CALM, delay: 0.55 }}
-              className="mt-9 text-[11.5px] font-medium uppercase tracking-[0.32em] text-zinc-400"
+              className="mt-9 text-[11.5px] font-medium uppercase tracking-[0.32em] text-white/60"
             >
               {eyebrow}
             </motion.p>
@@ -185,15 +188,15 @@ function LaserSplash({
             </motion.h1>
 
             {/* progress: a fine lime hairline */}
-            <div className="relative mx-auto mt-10 h-px w-full max-w-[220px] overflow-hidden rounded-full bg-white/[0.08]">
+            <div className="relative mx-auto mt-10 h-px w-full max-w-[220px] overflow-hidden rounded-full bg-white/20">
               <motion.span
-                className="absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,rgb(172_250_104/0.15),#ACFA68)] shadow-[0_0_8px_rgb(172_250_104/0.6)]"
+                className="absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,rgb(244_255_232/0.4),#F4FFE8)] shadow-[0_0_8px_rgb(244_255_232/0.7)]"
                 initial={{ width: "0%" }}
                 animate={{ width: "100%" }}
                 transition={{ duration: total / 1000, ease: [0.3, 0, 0.2, 1] }}
               />
             </div>
-            <div className="mt-4 h-4 text-[12px] text-zinc-500">
+            <div className="mt-4 h-4 text-[12px] text-white/65">
               <AnimatePresence mode="wait">
                 <motion.span
                   key={step}
@@ -201,7 +204,7 @@ function LaserSplash({
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.4, ease: CALM }}
-                  className={step === STEPS.length - 1 ? "text-zinc-300" : ""}
+                  className={step === STEPS.length - 1 ? "text-white/90" : ""}
                 >
                   {STEPS[step]}
                   {step < STEPS.length - 1 ? "…" : ""}
@@ -210,7 +213,7 @@ function LaserSplash({
             </div>
           </motion.div>
 
-          <p className="absolute bottom-6 text-[11px] text-zinc-600/80">Click anywhere to continue</p>
+          <p className="absolute bottom-6 text-[11px] text-white/45">Click anywhere to continue</p>
         </motion.div>
       )}
     </AnimatePresence>
