@@ -1,0 +1,67 @@
+# Nightly listings: index every agency's website, then normalise (merge duplicate
+# homes, price signals, building projects) into the market the dashboard shows.
+# Runs at 00:30 in Aruba, so the market is fresh well before 7 AM; the
+# Confidence Score (03:00) and the notary auctions (02:00) run after it.
+#
+# Repository secrets (Settings → Secrets and variables → Actions), required:
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+# Without them the job fails with a clear message (it does not skip silently).
+#
+# Each site is read politely, one page at a time at its own pace (robots.txt and
+# Crawl-delay honoured, see scraper/terminal_spider/base.py); a site that shows a
+# bot check is left alone and reported. A failed agency turns the run red (GitHub
+# e-mails the repository owner); the other agencies are still saved.
+# Century 21 is not in here: it is imported by hand from saved pages (c21_import.py).
+name: Listings (nightly)
+
+on:
+  schedule:
+    - cron: "30 4 * * *" # 00:30 in Aruba (UTC-4)
+  workflow_dispatch:
+    inputs:
+      agencies:
+        description: "Only these agencies, space-separated ids (empty: all)"
+        type: string
+        default: ""
+      dry_run:
+        description: "Read the sites and print only, write nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: listings-nightly
+  cancel-in-progress: false
+
+jobs:
+  listings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: scraper
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scraper/requirements.txt
+      - name: Install
+        # no browser: none of the agency spiders needs one
+        run: pip install "httpx[http2]" beautifulsoup4 lxml supabase python-dotenv
+      - name: Check secrets
+        if: ${{ !inputs.dry_run }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are not set as repository secrets; nothing was indexed."
+            exit 1
+          fi
+      - name: Index the agencies and update the market
+        run: python -m terminal_spider ${{ inputs.agencies }} ${{ inputs.dry_run && '--dry-run --out /tmp/dry.json' || '' }}
