@@ -317,7 +317,7 @@ export function AuctionsTab({ onShowOnMap }: { onShowOnMap?: (a: Auction) => voi
   return (
     <div className="pb-8 sm:pb-10">
       <div className="deck bleed relative isolate">
-        <GrainField variant="ink" particles={false} className="-z-10" />
+        <GrainField variant="frost" particles={false} className="-z-10" />
         <div className="mx-auto max-w-[1400px] px-4 pb-7 pt-8 sm:px-6 sm:pt-10">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">Included in your plan</p>
           <h1 className="mt-2 flex items-center gap-3 font-display text-[28px] font-bold tracking-tight text-white sm:text-[34px]">

@@ -11,7 +11,7 @@
 
 import { useEffect, useRef } from "react";
 
-type Variant = "rise" | "corner" | "band" | "ink";
+type Variant = "rise" | "corner" | "band" | "ink" | "frost";
 
 function Particles({ density = 0.00009 }: { density?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -119,6 +119,25 @@ function Particles({ density = 0.00009 }: { density?: number }) {
   return <canvas ref={ref} aria-hidden className="absolute inset-0 size-full" />;
 }
 
+/*
+ * Frosted dark glass (29 November 2026), for the top of the dashboard: large,
+ * soft lime and graphite lights, diffused as if seen through frosted glass, with
+ * a faint top sheen. Everything is fixed to the screen (background-attachment:
+ * fixed), so the stacked bands at the top (bar, AI Signal, page header) read as
+ * one continuous pane; nothing moves, so it costs nothing per frame.
+ */
+const FROST: React.CSSProperties = {
+  backgroundColor: "#0A0B0A",
+  backgroundImage: [
+    "linear-gradient(180deg, rgb(255 255 255 / 0.045) 0%, rgb(255 255 255 / 0.012) 22%, transparent 45%)",
+    "radial-gradient(48vw 38vh at 10% -6%, rgb(172 250 104 / 0.13), transparent 70%)",
+    "radial-gradient(40vw 34vh at 92% 4%, rgb(160 170 165 / 0.10), transparent 70%)",
+    "radial-gradient(36vw 30vh at 64% 42%, rgb(172 250 104 / 0.05), transparent 72%)",
+    "radial-gradient(60vw 50vh at 30% 70%, rgb(90 100 95 / 0.07), transparent 75%)",
+  ].join(", "),
+  backgroundAttachment: "fixed",
+};
+
 export function GrainField({ variant = "rise", className = "", particles = true }: { variant?: Variant; className?: string; /** false: no floating specks (inside the app) */ particles?: boolean }) {
   const glow = {
     // lime rising from the bottom centre, ink at the top (hero window backdrop)
@@ -129,18 +148,21 @@ export function GrainField({ variant = "rise", className = "", particles = true 
     band: "radial-gradient(70% 140% at 78% 135%, #ACFA68 0%, #6BAE3B 18%, #2A4515 40%, #111709 64%, #0A0B08 88%)",
     // no lime, just ink with grain and particles (top bars, panels, small cards)
     ink: "linear-gradient(#0A0B08, #0A0B08)",
+    // frosted dark glass (dashboard top): soft lime and graphite light diffused behind frost (FROST below)
+    frost: "#0A0B0A",
   }[variant];
+  const frost = variant === "frost";
   return (
     <div aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
-      <div className="absolute inset-0" style={{ background: glow }} />
+      <div className="absolute inset-0" style={frost ? FROST : { background: glow }} />
       {/* a second, softer light so the gradient never looks flat */}
-      {variant !== "ink" && (
+      {variant !== "ink" && !frost && (
         <div className="absolute inset-0 opacity-60 mix-blend-screen" style={{ background: "radial-gradient(60% 50% at 18% 0%, rgb(172 250 104 / 0.16), transparent 70%)" }} />
       )}
       {particles && <Particles density={variant === "ink" ? 0.00006 : 0.00009} />}
-      {/* film grain over everything */}
-      <div className="hero-grain absolute inset-0 opacity-[0.55] mix-blend-overlay" />
-      <div className="hero-grain absolute inset-0 opacity-[0.12]" />
+      {/* film grain over everything; on frost a finer, quieter static */}
+      <div className={`hero-grain absolute inset-0 mix-blend-overlay ${frost ? "opacity-[0.35]" : "opacity-[0.55]"}`} />
+      <div className={`hero-grain absolute inset-0 ${frost ? "opacity-[0.07]" : "opacity-[0.12]"}`} />
     </div>
   );
 }
