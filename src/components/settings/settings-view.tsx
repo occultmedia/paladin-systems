@@ -9,13 +9,13 @@
 
 import { ProBadge, StandardBadge } from "@/components/pro-badge";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Loader2, Lock, LogOut, Mail } from "lucide-react";
 import { useId, useState, useSyncExternalStore } from "react";
 import { ImagePick } from "@/components/feed/profile-dialog";
 import { GrainField } from "@/components/landing/grain-field";
-import { ROLES, logOut, sendReset, useUser } from "@/lib/auth";
+import { ROLES, sendReset, useUser } from "@/lib/auth";
+import { signOutWithGoodbye } from "@/components/dashboard/welcome-splash";
 import { DEFAULT_BILLING, PAY_METHODS, useBilling, type BillingPrefs, type PayMethod } from "@/lib/billing";
 import { profileComplete, type Profile } from "@/lib/profile";
 import { BILLING_LABEL, BILLING_ORDER, PER, PLANS, PLAN_ORDER, PRO_FEATURES, PRO_OPEN, fmtPlanPrice, yearlySavings, type Billing } from "@/lib/site";
@@ -350,7 +350,6 @@ function BillingForm({ initial, onSave, shared }: { initial: BillingPrefs; onSav
 
 function AccountCard() {
   const { user } = useUser();
-  const router = useRouter();
   const [sent, setSent] = useState<string | null>(null);
   return (
     <Card id="account" title="Account" text="Sign-in details and access.">
@@ -375,10 +374,7 @@ function AccountCard() {
           {sent && <p className="rounded-lg bg-zinc-50 px-3 py-2 text-[12.5px] text-zinc-600">{sent}</p>}
           <button
             type="button"
-            onClick={async () => {
-              await logOut();
-              router.push("/");
-            }}
+            onClick={signOutWithGoodbye}
             className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-zinc-500 transition-colors hover:text-[#B42318]"
           >
             <LogOut size={14} /> Log out

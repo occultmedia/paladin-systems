@@ -9,10 +9,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { WelcomeSplash, doneWelcome, takeWelcome } from "./welcome-splash";
+import { GoodbyeHost, WelcomeSplash, doneWelcome, signOutWithGoodbye, takeWelcome } from "./welcome-splash";
 import { Clock, LogOut } from "lucide-react";
 import { Wordmark } from "@/components/logo";
-import { authConfigured, logOut, useUser } from "@/lib/auth";
+import { authConfigured, useUser } from "@/lib/auth";
 import { useAccess } from "@/lib/plan";
 import { CONTACT_EMAIL } from "@/lib/site";
 
@@ -33,6 +33,7 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
     return (
       <>
         {children}
+        <GoodbyeHost />
         {welcome && (
           <WelcomeSplash
             onDone={() => {
@@ -46,6 +47,8 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
   if (access !== "pending") return <div className="min-h-screen bg-zinc-950" />;
 
   return (
+    <>
+    <GoodbyeHost />
     <div className="grid min-h-dvh place-items-center bg-zinc-950 px-5 font-sans text-zinc-300 antialiased">
       <div className="w-full max-w-[440px] rounded-2xl border border-white/10 bg-white/[0.04] p-7 text-center shadow-2xl shadow-black/40 backdrop-blur-xl">
         <Link href="/" aria-label="Baseline home" className="inline-flex">
@@ -67,12 +70,13 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
         </p>
         <button
           type="button"
-          onClick={() => void logOut().then(() => router.replace("/"))}
+          onClick={signOutWithGoodbye}
           className="mt-7 inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[12.5px] font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
         >
           <LogOut size={13} strokeWidth={1.75} /> Sign out
         </button>
       </div>
     </div>
+    </>
   );
 }

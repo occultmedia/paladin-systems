@@ -36,7 +36,8 @@ import { FLAG_REASONS, UNDO_MINUTES, canUndo, useFlags, type FlagReason } from "
 import { useWatchlist, type WatchEntry } from "@/lib/watchlist";
 import { useInterestedClients, type ClientInput, type InterestedClient } from "@/lib/clients";
 import { useListingNote, useMarketBrief } from "@/lib/use-signal";
-import { authConfigured, displayName, logOut, useUser } from "@/lib/auth";
+import { authConfigured, displayName, useUser } from "@/lib/auth";
+import { signOutWithGoodbye } from "@/components/dashboard/welcome-splash";
 import { fmtPlanPrice } from "@/lib/site";
 import { usePlan } from "@/lib/plan";
 import { ProView } from "@/components/dashboard/pro-view";
@@ -383,7 +384,7 @@ function AccountMenu({ compact = false, onProfile }: { compact?: boolean; onProf
             type="button"
             onClick={() => {
               setOpen(false);
-              void logOut();
+              signOutWithGoodbye();
             }}
             className="flex w-full items-center gap-3 border-t border-zinc-100 px-4 py-2.5 text-left text-[12.5px] text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
           >
