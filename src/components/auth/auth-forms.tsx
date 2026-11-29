@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Mail } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { AIBadge, AIMarketScan, Spotlight, type ScanRow } from "@/components/ai/ai-visuals";
 import { Wordmark } from "@/components/logo";
+import { markWelcome } from "@/components/dashboard/welcome-splash";
 import { StandardBadge } from "@/components/pro-badge";
 import { HEARD_FROM, REQUEST_ROLES, checkRequest, type AccessRequest, type AccessResult, type HeardFrom } from "@/lib/access";
 import { logIn, sendReset, supabase, updatePassword, type AuthResult, type Role } from "@/lib/auth";
@@ -238,7 +239,10 @@ export function LoginForm() {
     setResult(null);
     const r = await logIn(email, password);
     setBusy(false);
-    if (r.ok) return router.push("/dashboard?tab=listings");
+    if (r.ok) {
+      markWelcome();
+      return router.push("/dashboard?tab=listings");
+    }
     setResult(r);
   };
 
@@ -392,6 +396,7 @@ export function ResetPasswordForm() {
     if (!r.ok) return setResult(r);
     setState("done");
     window.history.replaceState(null, "", "/reset-password");
+    markWelcome();
     window.setTimeout(() => router.push("/dashboard?tab=listings"), 2500);
   };
 

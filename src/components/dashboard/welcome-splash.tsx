@@ -1,0 +1,201 @@
+"use client";
+
+/*
+ * The welcome screen after logging in (29 November 2026): dark, lime laser
+ * lines sweeping across, the Baseline logo, "Welcome back" and the member's
+ * own first name, and a lime progress line while the dashboard loads behind it.
+ *
+ * Shown once per login: the login form (and the set-password page) leave a
+ * note in this browser tab (markWelcome); AccessGate plays the screen when it
+ * finds the note and removes it, so a refresh goes straight to the dashboard.
+ * A click, a key or Escape skips it; with reduced motion it is a short fade.
+ */
+
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { BaselineLogo } from "@/components/logo";
+import { GrainField } from "@/components/landing/grain-field";
+import { displayName, useUser } from "@/lib/auth";
+import { useProfile } from "@/lib/profile";
+
+const KEY = "baseline.welcome";
+const DURATION = 3400; // ms on screen before the dashboard shows
+const EASE = [0.22, 1, 0.36, 1] as const;
+const STEPS = ["Signing you in", "Reading today's market", "Loading your watchlist", "Ready"];
+
+/** Call on a successful login: the next dashboard load in this tab plays the welcome. */
+export function markWelcome() {
+  try {
+    window.sessionStorage.setItem(KEY, "1");
+  } catch {
+    /* storage blocked: no welcome, the dashboard still opens */
+  }
+}
+
+// read once per page load (React may run the check twice in development)
+let taken: boolean | null = null;
+
+/** True once per login (the note is removed as it is read). */
+export function takeWelcome(): boolean {
+  if (taken !== null) return taken;
+  try {
+    taken = window.sessionStorage.getItem(KEY) === "1";
+    window.sessionStorage.removeItem(KEY);
+  } catch {
+    taken = false;
+  }
+  return taken;
+}
+
+/** The welcome has played: later visits to the dashboard in this page load skip it. */
+export function doneWelcome() {
+  taken = false;
+}
+
+/** The member's first name: their profile, else the name on the account, else the e-mail. */
+function useFirstName() {
+  const { user } = useUser();
+  const { profile } = useProfile();
+  const full = profile?.name?.trim() || (user ? displayName(user) : "");
+  return full.split(/\s+/)[0] || "there";
+}
+
+export function WelcomeSplash({ onDone }: { onDone: () => void }) {
+  const reduce = useReducedMotion();
+  const name = useFirstName();
+  const [step, setStep] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  const total = reduce ? 1200 : DURATION;
+
+  useEffect(() => {
+    const ticks = STEPS.map((_, i) => window.setTimeout(() => setStep(i), (total * 0.82 * i) / (STEPS.length - 1)));
+    const out = window.setTimeout(() => setLeaving(true), total);
+    const skip = () => setLeaving(true);
+    window.addEventListener("keydown", skip);
+    return () => {
+      ticks.forEach(window.clearTimeout);
+      window.clearTimeout(out);
+      window.removeEventListener("keydown", skip);
+    };
+  }, [total]);
+
+  return (
+    <AnimatePresence onExitComplete={onDone}>
+      {!leaving && (
+        <motion.div
+          key="welcome"
+          role="status"
+          aria-live="polite"
+          aria-label={`Welcome back, ${name}`}
+          onClick={() => setLeaving(true)}
+          initial={{ opacity: 1 }}
+          exit={{ opacity: 0, scale: 1.04, filter: "blur(6px)" }}
+          transition={{ duration: 0.6, ease: EASE }}
+          className="fixed inset-0 z-[3000] grid cursor-pointer place-items-center overflow-hidden bg-[#0B0C0A] font-sans text-white antialiased"
+        >
+          <GrainField variant="ink" className="-z-10" />
+
+          {/* a faint grid, like the map underneath */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgb(172_250_104)_1px,transparent_1px),linear-gradient(90deg,rgb(172_250_104)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]"
+          />
+
+          {!reduce && (
+            <div aria-hidden className="pointer-events-none absolute inset-0">
+              {/* horizontal lasers crossing at different heights */}
+              {[
+                { top: "22%", delay: 0.1, dur: 1.6 },
+                { top: "38%", delay: 0.55, dur: 1.3 },
+                { top: "63%", delay: 0.3, dur: 1.8 },
+                { top: "79%", delay: 0.85, dur: 1.4 },
+              ].map((l, i) => (
+                <motion.span
+                  key={i}
+                  className="absolute left-0 h-px w-[38vw] bg-[linear-gradient(90deg,transparent,rgb(172_250_104/0.15)_30%,#ACFA68_85%,#F4FFE8)] shadow-[0_0_12px_2px_rgb(172_250_104/0.55)]"
+                  style={{ top: l.top }}
+                  initial={{ x: "-40vw", opacity: 0 }}
+                  animate={{ x: "140vw", opacity: [0, 1, 1, 0] }}
+                  transition={{ duration: l.dur, delay: l.delay, ease: "easeInOut", repeat: Infinity, repeatDelay: 0.9 }}
+                />
+              ))}
+              {/* a scanning beam moving down the screen */}
+              <motion.span
+                className="absolute inset-x-0 h-[2px] bg-[linear-gradient(90deg,transparent,#ACFA68_20%,#F4FFE8_50%,#ACFA68_80%,transparent)] shadow-[0_0_24px_6px_rgb(172_250_104/0.35)]"
+                initial={{ top: "-5%" }}
+                animate={{ top: "105%" }}
+                transition={{ duration: 2.4, ease: [0.45, 0, 0.25, 1], repeat: Infinity, repeatDelay: 0.4 }}
+              />
+              {/* corner brackets */}
+              {["left-6 top-6 border-l border-t", "right-6 top-6 border-r border-t", "left-6 bottom-6 border-l border-b", "right-6 bottom-6 border-r border-b"].map((c) => (
+                <motion.span
+                  key={c}
+                  className={`absolute size-8 border-[#ACFA68]/60 sm:size-12 ${c}`}
+                  initial={{ opacity: 0, scale: 1.3 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.7, ease: EASE, delay: 0.15 }}
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="relative flex w-full max-w-[640px] flex-col items-center px-6 text-center">
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }}>
+              <BaselineLogo tone="white" size={18} />
+            </motion.div>
+
+            <motion.p
+              initial={{ opacity: 0, letterSpacing: "0.5em" }}
+              animate={{ opacity: 1, letterSpacing: "0.28em" }}
+              transition={{ duration: 0.9, ease: EASE, delay: 0.25 }}
+              className="mt-10 font-mono text-[11px] uppercase text-[#ACFA68] sm:text-[12px]"
+            >
+              Welcome back
+            </motion.p>
+
+            <h1 className="mt-4 font-display text-[44px] font-bold leading-none tracking-tight sm:text-[72px]">
+              {name.split("").map((ch, i) => (
+                <motion.span
+                  key={`${ch}-${i}`}
+                  className="inline-block [text-shadow:0_0_18px_rgb(172_250_104/0.45)]"
+                  initial={{ opacity: 0, y: reduce ? 0 : 18, filter: reduce ? "none" : "blur(8px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  transition={{ duration: 0.55, ease: EASE, delay: 0.5 + i * 0.05 }}
+                >
+                  {ch}
+                </motion.span>
+              ))}
+            </h1>
+
+            {/* progress: a lime laser filling the line while the dashboard loads */}
+            <div className="relative mt-12 h-px w-full max-w-[320px] overflow-visible bg-white/10">
+              <motion.span
+                className="absolute inset-y-0 left-0 bg-[linear-gradient(90deg,rgb(172_250_104/0.2),#ACFA68_70%,#F4FFE8)] shadow-[0_0_10px_1px_rgb(172_250_104/0.7)]"
+                initial={{ width: "0%" }}
+                animate={{ width: "100%" }}
+                transition={{ duration: total / 1000, ease: [0.3, 0, 0.2, 1] }}
+              />
+            </div>
+            <div className="mt-4 h-4 font-mono text-[10.5px] uppercase tracking-[0.2em] text-zinc-500">
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={step}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.25 }}
+                  className={step === STEPS.length - 1 ? "text-[#ACFA68]" : ""}
+                >
+                  {STEPS[step]}
+                  {step < STEPS.length - 1 ? "…" : ""}
+                </motion.span>
+              </AnimatePresence>
+            </div>
+          </div>
+
+          <p className="absolute bottom-6 text-[10.5px] text-zinc-600">Click or press any key to skip</p>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

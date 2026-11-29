@@ -8,7 +8,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { WelcomeSplash, doneWelcome, takeWelcome } from "./welcome-splash";
 import { Clock, LogOut } from "lucide-react";
 import { Wordmark } from "@/components/logo";
 import { authConfigured, logOut, useUser } from "@/lib/auth";
@@ -23,7 +24,25 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
     if (authConfigured && access === "signed-out") router.replace("/login?next=terminal");
   }, [access, router]);
 
-  if (!authConfigured || access === "member") return <>{children}</>;
+  // the welcome screen after logging in, over the dashboard while it loads
+  // (takeWelcome reads the note once per page load and caches it, so asking here is safe)
+  const [dismissed, setDismissed] = useState(false);
+  const welcome = access === "member" && !dismissed && takeWelcome();
+
+  if (!authConfigured || access === "member")
+    return (
+      <>
+        {children}
+        {welcome && (
+          <WelcomeSplash
+            onDone={() => {
+              doneWelcome();
+              setDismissed(true);
+            }}
+          />
+        )}
+      </>
+    );
   if (access !== "pending") return <div className="min-h-screen bg-zinc-950" />;
 
   return (
