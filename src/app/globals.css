@@ -620,8 +620,27 @@ body {
   0% { background-position: 100% 0; }
   60%, 100% { background-position: 0% 0; }
 }
+/* The shadow under the name: an oval pool, densest in the middle and fading out
+   to the ends and edges (the gradient comes from components/logo.tsx), slightly
+   blurred like a real shadow; the flash runs through it with the letters. */
+.baseline-logo-rule {
+  filter: blur(0.6px);
+}
+.baseline-logo-rule-shine {
+  /* the flash takes the shadow's oval shape */
+  -webkit-mask-image: radial-gradient(50% 50% at 50% 50%, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%);
+  mask-image: radial-gradient(50% 50% at 50% 50%, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%);
+  background-image: linear-gradient(100deg, transparent 0%, transparent 42%, rgb(172 250 104 / 0.95) 47%, #f4ffe8 50%, rgb(172 250 104 / 0.95) 53%, transparent 58%, transparent 100%);
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  background-position: 100% 0;
+  animation: baseline-logo-shine 6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+.baseline-logo-rule-glow {
+  filter: drop-shadow(0 0 3px rgb(172 250 104 / 0.8)) drop-shadow(0 0 7px rgb(172 250 104 / 0.4));
+}
 @media (prefers-reduced-motion: reduce) {
-  .baseline-logo-shine { display: none; }
+  .baseline-logo-shine, .baseline-logo-rule-glow { display: none; }
 }
 
 /* ── Arriving after signing out (app/layout.tsx sets .arrive-dark before the

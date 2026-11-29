@@ -36,8 +36,10 @@ export function SequenceMonogram({ className = "h-6 w-auto", tone = "black" }: {
 
 /**
  * The Baseline logo (29 November 2026): BASELINE in letter-spaced Inter Tight
- * capitals, light grey, with a lime glow that sweeps through the letters from
- * left to right, then rests, on a loop (still when motion is reduced).
+ * capitals, light grey, over a soft shadow on the ground from the B to the E
+ * (densest in the middle, fading out to the ends), with a lime glow that sweeps
+ * through the letters and along the shadow from left to right, then rests, on a
+ * loop (still when motion is reduced).
  * Before: a line through the middle of the name; before that a house outline.
  *
  * `size` is the type size in px.
@@ -47,10 +49,25 @@ export function BaselineLogo({ tone = "black", size = 19, run = true, className 
   const ink = tone === "black" ? "#8E9299" : "#D4D4D8";
   const tracking = 0.3; // letter spacing; the last letter's is taken back so the name ends with the E
   const type: React.CSSProperties = { fontSize: size, letterSpacing: `${tracking}em`, marginRight: `-${tracking}em`, lineHeight: 1.2 };
+  // the hairline under the name: from the B to the E, sharp at both tips and a little thicker in the middle
+  // a soft shadow on the ground under the name: an oval, densest in the middle, fading out to the ends
+  const shadowH = Math.max(4, Math.round(size * 0.32));
+  const rule: React.CSSProperties = { width: `calc(100% - ${tracking}em)`, height: shadowH, top: `calc(1.38em - ${shadowH / 2 - 1}px)` };
+  // a dark shadow on light backgrounds; on dark ones a dark shadow would vanish, so a faint pale pool instead
+  const shade = tone === "black" ? "24 24 27" : "212 212 216";
+  const shadow = `radial-gradient(50% 50% at 50% 50%, rgb(${shade} / ${tone === "black" ? 0.42 : 0.3}) 0%, rgb(${shade} / ${tone === "black" ? 0.2 : 0.14}) 45%, rgb(${shade} / 0) 100%)`;
   return (
-    <span className={`relative inline-flex items-center leading-none ${className}`} aria-label="Baseline" role="img">
+    // room under the name for the line, so it never crowds what comes below
+    <span className={`relative inline-flex items-center leading-none ${className}`} style={{ paddingBottom: Math.round(size * 0.3) }} aria-label="Baseline" role="img">
       <span aria-hidden className="relative font-[family-name:var(--font-wordmark)] font-semibold uppercase" style={{ ...type, color: ink }}>
         Baseline
+        <span className="baseline-logo-rule pointer-events-none absolute left-0" style={{ ...rule, background: shadow }} />
+        {run && (
+          // the same flash, passing along the line with the letters (the glow sits on the unclipped wrapper)
+          <span className="baseline-logo-rule-glow pointer-events-none absolute left-0" style={rule}>
+            <span className="baseline-logo-rule baseline-logo-rule-shine absolute inset-0" />
+          </span>
+        )}
       </span>
       {run && (
         // the brand's running light: a lime glow passing through the same letters
