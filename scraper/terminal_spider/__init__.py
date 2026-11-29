@@ -16,6 +16,7 @@ from .coldwell_banker_aruba import ColdwellBankerArubaSpider
 from .base import BaseSpider, SiteBlockedError, SpiderStats
 from .hkg_aruba import HkgArubaSpider
 from .jz_aruba import JzArubaSpider
+from .noba_aruba import NobaArubaSpider
 from .idrealty_aruba import IdRealtyArubaSpider
 from .kw_aruba import KWArubaSpider
 from .mpg_aruba import MpgArubaSpider
@@ -38,6 +39,7 @@ SPIDERS: dict[str, type[BaseSpider]] = {
     BenArubaSpider.agency_id: BenArubaSpider,
     AgencyArubaSpider.agency_id: AgencyArubaSpider,
     JzArubaSpider.agency_id: JzArubaSpider,
+    NobaArubaSpider.agency_id: NobaArubaSpider,
 }
 
-__all__ = ["SPIDERS", "AgencyArubaSpider", "AllPropertyArubaSpider", "AltoVistaArubaSpider", "BhhsArubaSpider", "BoldArubaSpider", "BaseSpider", "BenArubaSpider", "CcreArubaSpider", "HkgArubaSpider", "IdRealtyArubaSpider", "JzArubaSpider", "ColdwellBankerArubaSpider", "KWArubaSpider", "MpgArubaSpider", "RemaxArubaSpider", "SiteBlockedError", "SpiderStats", "WeichertArubaSpider"]
+__all__ = ["SPIDERS", "AgencyArubaSpider", "AllPropertyArubaSpider", "AltoVistaArubaSpider", "BhhsArubaSpider", "BoldArubaSpider", "BaseSpider", "BenArubaSpider", "CcreArubaSpider", "HkgArubaSpider", "IdRealtyArubaSpider", "JzArubaSpider", "NobaArubaSpider", "ColdwellBankerArubaSpider", "KWArubaSpider", "MpgArubaSpider", "RemaxArubaSpider", "SiteBlockedError", "SpiderStats", "WeichertArubaSpider"]
