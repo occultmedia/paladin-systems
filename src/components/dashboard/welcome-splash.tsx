@@ -5,9 +5,10 @@
  * lines sweeping across, the Baseline logo, "Welcome back" and the member's
  * own first name, and a lime progress line while the dashboard loads behind it.
  *
- * Shown once per login: the login form (and the set-password page) leave a
+ * Shown on every login: the login form (and the set-password page) leave a
  * note in this browser tab (markWelcome); AccessGate plays the screen when it
  * finds the note and removes it, so a refresh goes straight to the dashboard.
+ * It holds for 3 seconds, then fades into the dashboard, which loads behind it.
  * A click, a key or Escape skips it; with reduced motion it is a short fade.
  */
 
@@ -19,21 +20,22 @@ import { displayName, useUser } from "@/lib/auth";
 import { useProfile } from "@/lib/profile";
 
 const KEY = "baseline.welcome";
-const DURATION = 3400; // ms on screen before the dashboard shows
+const DURATION = 3000; // ms the welcome holds before it fades into the dashboard
 const EASE = [0.22, 1, 0.36, 1] as const;
 const STEPS = ["Signing you in", "Reading today's market", "Loading your watchlist", "Ready"];
 
+// read once per page load (React may run the check twice in development)
+let taken: boolean | null = null;
+
 /** Call on a successful login: the next dashboard load in this tab plays the welcome. */
 export function markWelcome() {
+  taken = null; // a new login in the same page load (log out, log in) plays it again
   try {
     window.sessionStorage.setItem(KEY, "1");
   } catch {
     /* storage blocked: no welcome, the dashboard still opens */
   }
 }
-
-// read once per page load (React may run the check twice in development)
-let taken: boolean | null = null;
 
 /** True once per login (the note is removed as it is read). */
 export function takeWelcome(): boolean {
@@ -65,10 +67,10 @@ export function WelcomeSplash({ onDone }: { onDone: () => void }) {
   const name = useFirstName();
   const [step, setStep] = useState(0);
   const [leaving, setLeaving] = useState(false);
-  const total = reduce ? 1200 : DURATION;
+  const total = reduce ? 1500 : DURATION;
 
   useEffect(() => {
-    const ticks = STEPS.map((_, i) => window.setTimeout(() => setStep(i), (total * 0.82 * i) / (STEPS.length - 1)));
+    const ticks = STEPS.map((_, i) => window.setTimeout(() => setStep(i), (total * 0.8 * i) / (STEPS.length - 1)));
     const out = window.setTimeout(() => setLeaving(true), total);
     const skip = () => setLeaving(true);
     window.addEventListener("keydown", skip);
@@ -89,8 +91,8 @@ export function WelcomeSplash({ onDone }: { onDone: () => void }) {
           aria-label={`Welcome back, ${name}`}
           onClick={() => setLeaving(true)}
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.04, filter: "blur(6px)" }}
-          transition={{ duration: 0.6, ease: EASE }}
+          exit={{ opacity: 0, scale: 1.02, filter: "blur(4px)" }}
+          transition={{ duration: 0.45, ease: EASE }}
           className="fixed inset-0 z-[3000] grid cursor-pointer place-items-center overflow-hidden bg-[#0B0C0A] font-sans text-white antialiased"
         >
           <GrainField variant="ink" className="-z-10" />
@@ -140,14 +142,14 @@ export function WelcomeSplash({ onDone }: { onDone: () => void }) {
           )}
 
           <div className="relative flex w-full max-w-[640px] flex-col items-center px-6 text-center">
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }}>
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE }}>
               <BaselineLogo tone="white" size={18} />
             </motion.div>
 
             <motion.p
               initial={{ opacity: 0, letterSpacing: "0.5em" }}
               animate={{ opacity: 1, letterSpacing: "0.28em" }}
-              transition={{ duration: 0.9, ease: EASE, delay: 0.25 }}
+              transition={{ duration: 0.6, ease: EASE, delay: 0.1 }}
               className="mt-10 font-mono text-[11px] uppercase text-[#ACFA68] sm:text-[12px]"
             >
               Welcome back
@@ -160,7 +162,7 @@ export function WelcomeSplash({ onDone }: { onDone: () => void }) {
                   className="inline-block [text-shadow:0_0_18px_rgb(172_250_104/0.45)]"
                   initial={{ opacity: 0, y: reduce ? 0 : 18, filter: reduce ? "none" : "blur(8px)" }}
                   animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  transition={{ duration: 0.55, ease: EASE, delay: 0.5 + i * 0.05 }}
+                  transition={{ duration: 0.45, ease: EASE, delay: 0.2 + i * 0.03 }}
                 >
                   {ch}
                 </motion.span>
