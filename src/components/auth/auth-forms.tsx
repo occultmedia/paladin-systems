@@ -458,7 +458,7 @@ export function ResetPasswordForm() {
 }
 
 /* ── request access ─────────────────────────────────────────────────────
- * Accounts open by invitation while there is no payment system: the form
+ * Accounts open on request while there is no payment system: the form
  * sends a request (lib/access.ts), the e-mail that follows has the payment
  * details, and the team invites the account once it is paid. Standard only.
  */
@@ -522,7 +522,7 @@ export function RequestAccessForm({ initialBilling = "monthly" }: { initialBilli
   return (
     <>
       <h1 className="font-display text-[32px] font-bold tracking-tight text-zinc-950">Request access</h1>
-      <p className="mt-2 text-[15px] text-zinc-500">Baseline opens by invitation. Tell us who you are; we e-mail the payment details and open your account once it is paid.</p>
+      <p className="mt-2 text-[15px] text-zinc-500">Open to agents, brokers and investors in Aruba. Tell us who you are and we&apos;ll e-mail you the payment details; your account opens as soon as it&apos;s paid.</p>
       <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
         <Field label="Full name">
           {(id) => <input id={id} required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Maria Croes" />}
