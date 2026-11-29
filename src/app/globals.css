@@ -620,20 +620,28 @@ body {
   0% { background-position: 100% 0; }
   60%, 100% { background-position: 0% 0; }
 }
-/* The shadow under the name: an oval pool, densest in the middle and fading out
-   to the ends and edges (the gradient comes from components/logo.tsx), slightly
-   blurred like a real shadow; the flash runs through it with the letters. */
-.baseline-logo-rule {
-  filter: blur(0.6px);
+/* Under the name: the lit rim of a planet (components/logo.tsx). The top border of
+   a half-ellipse is the rim: it is thickest at the top and thins by itself as it
+   curves down; the ends fade out. --rim is its thickness. */
+.baseline-logo-arc {
+  border-top: var(--rim) solid transparent;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%), linear-gradient(#000 0 45%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%), linear-gradient(#000 0 45%, transparent 100%);
+  mask-composite: intersect;
 }
-.baseline-logo-rule-shine {
-  /* the flash takes the shadow's oval shape */
-  -webkit-mask-image: radial-gradient(50% 50% at 50% 50%, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%);
-  mask-image: radial-gradient(50% 50% at 50% 50%, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%);
+/* the flash: a lime band moving left to right, shown only on the rim, fading at the ends */
+.baseline-logo-arc-shine {
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
   background-image: linear-gradient(100deg, transparent 0%, transparent 42%, rgb(172 250 104 / 0.95) 47%, #f4ffe8 50%, rgb(172 250 104 / 0.95) 53%, transparent 58%, transparent 100%);
   background-size: 300% 100%;
   background-repeat: no-repeat;
   background-position: 100% 0;
+  -webkit-mask-image: radial-gradient(50% 100% at 50% 100%, transparent var(--ring), #000 calc(var(--ring) + 4%), #000 100%), linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: radial-gradient(50% 100% at 50% 100%, transparent var(--ring), #000 calc(var(--ring) + 4%), #000 100%), linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  mask-composite: intersect;
   animation: baseline-logo-shine 6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
 }
 .baseline-logo-rule-glow {

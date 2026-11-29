@@ -36,10 +36,11 @@ export function SequenceMonogram({ className = "h-6 w-auto", tone = "black" }: {
 
 /**
  * The Baseline logo (29 November 2026): BASELINE in letter-spaced Inter Tight
- * capitals, light grey, over a soft shadow on the ground from the B to the E
- * (densest in the middle, fading out to the ends), with a lime glow that sweeps
- * through the letters and along the shadow from left to right, then rests, on a
- * loop (still when motion is reduced).
+ * capitals, light grey, over the lit rim of a planet seen from space: a shallow
+ * arc from the B to the E, thickest at the top, thinning and fading as it curves
+ * away, with a soft atmosphere inside it. A lime glow sweeps through the letters
+ * and along the rim from left to right, then rests, on a loop (still when motion
+ * is reduced).
  * Before: a line through the middle of the name; before that a house outline.
  *
  * `size` is the type size in px.
@@ -49,23 +50,24 @@ export function BaselineLogo({ tone = "black", size = 19, run = true, className 
   const ink = tone === "black" ? "#8E9299" : "#D4D4D8";
   const tracking = 0.3; // letter spacing; the last letter's is taken back so the name ends with the E
   const type: React.CSSProperties = { fontSize: size, letterSpacing: `${tracking}em`, marginRight: `-${tracking}em`, lineHeight: 1.2 };
-  // the hairline under the name: from the B to the E, sharp at both tips and a little thicker in the middle
-  // a soft shadow on the ground under the name: an oval, densest in the middle, fading out to the ends
-  const shadowH = Math.max(4, Math.round(size * 0.32));
-  const rule: React.CSSProperties = { width: `calc(100% - ${tracking}em)`, height: shadowH, top: `calc(1.38em - ${shadowH / 2 - 1}px)` };
-  // a dark shadow on light backgrounds; on dark ones a dark shadow would vanish, so a faint pale pool instead
-  const shade = tone === "black" ? "24 24 27" : "212 212 216";
-  const shadow = `radial-gradient(50% 50% at 50% 50%, rgb(${shade} / ${tone === "black" ? 0.42 : 0.3}) 0%, rgb(${shade} / ${tone === "black" ? 0.2 : 0.14}) 45%, rgb(${shade} / 0) 100%)`;
+  // under the name: the lit rim of a planet seen from space, a shallow arc from the B to the E, thickest at
+  // the top and thinning as it curves away, with a soft atmosphere just inside it
+  const arcH = Math.max(6, Math.round(size * 0.5));
+  const rim = Math.max(1, Math.round(size * 0.075 * 2) / 2);
+  // --ring: where the flash's band starts, as a share of the arc's height, so it is as thick as the rim at the top
+  const arc: React.CSSProperties = { width: `calc(100% - ${tracking}em)`, height: arcH, top: "1.3em", ["--rim" as string]: `${rim}px`, ["--ring" as string]: `${Math.round(100 - ((rim + 1.5) / arcH) * 100)}%` };
+  const rimColor = tone === "black" ? "rgb(82 82 91 / 0.75)" : "rgb(228 228 231 / 0.85)";
+  const atmosphere = tone === "black" ? "rgb(113 113 122 / 0.32)" : "rgb(172 250 104 / 0.22)";
   return (
-    // room under the name for the line, so it never crowds what comes below
+    // room under the name for the arc, so it never crowds what comes below
     <span className={`relative inline-flex items-center leading-none ${className}`} style={{ paddingBottom: Math.round(size * 0.3) }} aria-label="Baseline" role="img">
       <span aria-hidden className="relative font-[family-name:var(--font-wordmark)] font-semibold uppercase" style={{ ...type, color: ink }}>
         Baseline
-        <span className="baseline-logo-rule pointer-events-none absolute left-0" style={{ ...rule, background: shadow }} />
+        <span className="baseline-logo-arc pointer-events-none absolute left-0" style={{ ...arc, borderTopColor: rimColor, boxShadow: `inset 0 ${rim * 2}px ${rim * 4}px -${rim}px ${atmosphere}` }} />
         {run && (
-          // the same flash, passing along the line with the letters (the glow sits on the unclipped wrapper)
-          <span className="baseline-logo-rule-glow pointer-events-none absolute left-0" style={rule}>
-            <span className="baseline-logo-rule baseline-logo-rule-shine absolute inset-0" />
+          // the same flash, travelling along the rim with the letters (the glow sits on the unclipped wrapper)
+          <span className="baseline-logo-rule-glow pointer-events-none absolute left-0" style={arc}>
+            <span className="baseline-logo-arc-shine absolute inset-0" />
           </span>
         )}
       </span>
