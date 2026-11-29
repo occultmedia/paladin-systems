@@ -302,7 +302,8 @@ def read_raw(raw: dict[str, Any]) -> Fields:
 
     price = parse_number(raw.get("raw_price"))
     currency = (raw.get("raw_currency") or "USD").upper()
-    if not price or price <= 0:
+    # No home in Aruba sells for under $1,000: a "1" or "100" is a placeholder (HKG's sold listings show "$1").
+    if not price or price < 1000:
         raise ValueError(f"no price ({payload.get('price_text') or raw.get('raw_price')!r})")
     if currency == "AWG":
         price = price / AWG_PER_USD

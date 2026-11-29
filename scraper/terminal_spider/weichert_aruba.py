@@ -51,6 +51,9 @@ TAXONOMIES = ("property_status", "property_type", "property_area", "property_cit
 # Aruba's bounding box, a little generous
 LAT, LNG = (12.38, 12.68), (-70.10, -69.83)
 
+# agreed but not closed, as a status (ID Realty, HKG) or a label (Weichert)
+PENDING = {"under contract", "sale in progress", "on hold", "in process", "pending", "reserved"}
+
 FOR_SALE = {"for sale", "new listing", "new costruction", "new construction", "reduced price", "resale", "open house", "foreclosures"}
 
 
@@ -204,7 +207,7 @@ class WeichertArubaSpider(BaseSpider):
         lab = [l.lower() for l in labels]
         status = (
             "Sold" if "sold" in lab or "sold" in statuses  # Weichert marks it with a label, ID Realty with a status
-            else "Under contract" if "under contract" in statuses or any(l in ("in process", "on hold", "under contract") for l in lab)
+            else "Under contract" if any(x in PENDING for x in [*statuses, *lab])
             else "For sale" if not statuses or any(s in FOR_SALE for s in statuses)  # pre-construction has no status
             else None
         )
