@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# saved agency pages imported by hand (agency content: not published)
+scraper/imports/
