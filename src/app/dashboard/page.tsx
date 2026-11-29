@@ -401,7 +401,7 @@ function AccountMenu({ compact = false, onProfile }: { compact?: boolean; onProf
 function Header({ tab, onTab, updates, onUpdates, watchCount, onProfile, updatedAt }: { tab: Tab; onTab: (t: Tab) => void; updates: number; onUpdates: () => void; watchCount: number; onProfile: () => void; /** Latest Index run (ISO), null before the first one. */ updatedAt: string | null }) {
   return (
     <header className="deck relative isolate z-40 border-b border-white/[0.08]">
-      <GrainField variant="frost" particles={false} className="-z-10" />
+      <GrainField variant="frost" particles="desktop" className="-z-10" />
       <div className="mx-auto flex max-w-[1400px] flex-col px-4 pt-3 sm:px-6 lg:h-16 lg:flex-row lg:items-center lg:justify-between lg:pt-0">
         <div className="flex items-center justify-between gap-4 lg:justify-start lg:gap-12">
           <Logo />
@@ -2245,7 +2245,7 @@ function ActiveListings({
   return (
     <>
       <div className="deck bleed relative isolate">
-      <GrainField variant="frost" particles={false} className="-z-10" />
+      <GrainField variant="frost" particles="desktop" className="-z-10" />
       <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 py-6 sm:py-8">
         <div>
@@ -3031,7 +3031,7 @@ function Watchlist({ listings, runs, onOpenListing, onBrowse }: { listings?: Lis
   return (
     <div className="pb-8 sm:pb-10">
       <div className="deck bleed relative isolate">
-      <GrainField variant="frost" particles={false} className="-z-10" />
+      <GrainField variant="frost" particles="desktop" className="-z-10" />
       <div className="mx-auto max-w-[1400px] px-4 pb-8 pt-8 sm:px-6 sm:pt-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -3322,7 +3322,7 @@ function TerminalUpdates({
     <>
     {reportOpen && <MarketReportView onClose={() => setReportOpen(false)} onOpenListing={onOpenListing} />}
     <div ref={boxRef} id="terminal-updates" className="deck bleed relative isolate z-30 scroll-mt-4">
-      <GrainField variant="frost" particles={false} className="-z-10" />
+      <GrainField variant="frost" particles="desktop" className="-z-10" />
       <div className="relative mx-auto max-w-[1400px] px-4 pt-4 sm:px-6">
       {/* slim bar */}
       <button

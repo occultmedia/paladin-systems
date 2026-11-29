@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Page not found | Baseline", robots: 
 export default function NotFound() {
   return (
     <main className="relative isolate grid min-h-[100svh] place-items-center overflow-hidden bg-[#0B0C0A] px-5 py-16 font-sans text-white antialiased">
-      <GrainField variant="rise" particles={false} className="-z-10 opacity-80" />
+      <GrainField variant="rise" particles="desktop" className="-z-10 opacity-80" />
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgb(0_0_0/0.35))]" />
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -z-10 size-[40vmax] -translate-x-[70%] -translate-y-[75%] rounded-full bg-lime/[0.14] blur-[90px]" />
 

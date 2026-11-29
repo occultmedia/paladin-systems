@@ -13,13 +13,15 @@ import { useEffect, useRef } from "react";
 
 type Variant = "rise" | "corner" | "band" | "ink" | "frost";
 
-function Particles({ density = 0.00009 }: { density?: number }) {
+function Particles({ density = 0.00009, desktopOnly = false }: { density?: number; /** not drawn at all on touch screens */ desktopOnly?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
+    // desktop only: phones and tablets keep a plain surface (no canvas work at all; they heat up)
+    if (desktopOnly && window.matchMedia("(hover: none) and (pointer: coarse)").matches) return;
     // still for reduced motion, and on touch screens (phones heat up drawing every frame)
     const still = window.matchMedia("(prefers-reduced-motion: reduce), (hover: none) and (pointer: coarse)").matches;
 
@@ -114,7 +116,7 @@ function Particles({ density = 0.00009 }: { density?: number }) {
       ro.disconnect();
       io.disconnect();
     };
-  }, [density]);
+  }, [density, desktopOnly]);
 
   return <canvas ref={ref} aria-hidden className="absolute inset-0 size-full" />;
 }
@@ -138,7 +140,7 @@ const FROST: React.CSSProperties = {
   backgroundAttachment: "fixed",
 };
 
-export function GrainField({ variant = "rise", className = "", particles = true }: { variant?: Variant; className?: string; /** false: no floating specks (inside the app) */ particles?: boolean }) {
+export function GrainField({ variant = "rise", className = "", particles = true }: { variant?: Variant; className?: string; /** false: no floating specks; "desktop": specks on desktop only, none on touch screens */ particles?: boolean | "desktop" }) {
   const glow = {
     // lime rising from the bottom centre, ink at the top (hero window backdrop)
     rise: "radial-gradient(150% 115% at 50% 100%, #ACFA68 0%, #8ED653 16%, #4C7F24 34%, #1D2C10 56%, #0B0D08 82%)",
@@ -159,7 +161,7 @@ export function GrainField({ variant = "rise", className = "", particles = true 
       {variant !== "ink" && !frost && (
         <div className="absolute inset-0 opacity-60 mix-blend-screen" style={{ background: "radial-gradient(60% 50% at 18% 0%, rgb(172 250 104 / 0.16), transparent 70%)" }} />
       )}
-      {particles && <Particles density={variant === "ink" ? 0.00006 : 0.00009} />}
+      {particles && <Particles density={variant === "ink" || variant === "frost" ? 0.00006 : 0.00009} desktopOnly={particles === "desktop"} />}
       {/* film grain over everything; on frost a finer, quieter static */}
       <div className={`hero-grain absolute inset-0 mix-blend-overlay ${frost ? "opacity-[0.35]" : "opacity-[0.55]"}`} />
       <div className={`hero-grain absolute inset-0 ${frost ? "opacity-[0.07]" : "opacity-[0.12]"}`} />

@@ -134,7 +134,7 @@ function LaserSplash({
           {/* deep black with a few large, soft glows that drift slowly: lime and graphite, like the site's sections */}
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
             {/* the brand's grainy lime-to-black gradient: rising from below to welcome, from the corner like a setting light to say goodbye */}
-            <GrainField variant={reverse ? "corner" : "rise"} particles={false} className={reverse ? "" : "opacity-80"} />
+            <GrainField variant={reverse ? "corner" : "rise"} particles="desktop" className={reverse ? "" : "opacity-80"} />
             {[
               { c: "bg-lime/[0.22]", s: "size-[46vmax]", at: "left-[-12vmax] top-[-14vmax]", x: [0, 40, 0], y: [0, 30, 0], d: 14 },
               { c: "bg-[#2a3a1c]/70", s: "size-[52vmax]", at: "right-[-18vmax] bottom-[-20vmax]", x: [0, -36, 0], y: [0, -24, 0], d: 16 },
