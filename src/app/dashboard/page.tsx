@@ -2245,7 +2245,7 @@ function ActiveListings({
   return (
     <>
       <div className="deck bleed relative isolate">
-      <GrainField variant="frost" particles="desktop" className="-z-10" />
+      <GrainField variant="band" particles="desktop" className="-z-10" />
       <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 py-6 sm:py-8">
         <div>
@@ -3031,7 +3031,7 @@ function Watchlist({ listings, runs, onOpenListing, onBrowse }: { listings?: Lis
   return (
     <div className="pb-8 sm:pb-10">
       <div className="deck bleed relative isolate">
-      <GrainField variant="frost" particles="desktop" className="-z-10" />
+      <GrainField variant="band" particles="desktop" className="-z-10" />
       <div className="mx-auto max-w-[1400px] px-4 pb-8 pt-8 sm:px-6 sm:pt-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

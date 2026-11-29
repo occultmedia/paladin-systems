@@ -405,7 +405,7 @@ export function SettingsView({ profile, onSaveProfile, shared }: { profile: { dr
   return (
     <div className="pb-16">
       <div className="deck bleed relative isolate">
-        <GrainField variant="frost" particles="desktop" className="-z-10" />
+        <GrainField variant="band" particles="desktop" className="-z-10" />
         <div className="mx-auto max-w-[1400px] px-4 pb-7 pt-8 sm:px-6 sm:pt-10">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">Your account</p>
           <h1 className="mt-2 font-display text-[28px] font-bold tracking-tight text-white sm:text-[34px]">Settings</h1>
