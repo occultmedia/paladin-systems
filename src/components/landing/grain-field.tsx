@@ -20,7 +20,8 @@ function Particles({ density = 0.00009 }: { density?: number }) {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // still for reduced motion, and on touch screens (phones heat up drawing every frame)
+    const still = window.matchMedia("(prefers-reduced-motion: reduce), (hover: none) and (pointer: coarse)").matches;
 
     let w = 0;
     let h = 0;
@@ -49,12 +50,16 @@ function Particles({ density = 0.00009 }: { density?: number }) {
       seed();
     };
 
+    let last = 0;
     const draw = (t: number) => {
+      // move by the time passed, so drawing at 30 frames a second keeps the same speed
+      const step = last ? Math.min(4, (t - last) / 16.7) : 1;
+      last = t;
       ctx.clearRect(0, 0, w, h);
       for (const d of dots) {
         if (!still) {
-          d.y += d.vy;
-          d.x += d.vx;
+          d.y += d.vy * step;
+          d.x += d.vx * step;
           if (d.y < -4) {
             d.y = h + 4;
             d.x = Math.random() * w;
@@ -82,7 +87,7 @@ function Particles({ density = 0.00009 }: { density?: number }) {
     let raf = 0;
     let running = false;
     const loop = (t: number) => {
-      draw(t);
+      if (t - last >= 32) draw(t); // at most ~30 redraws a second: the drift is slow, the eye can't tell
       raf = requestAnimationFrame(loop);
     };
     const start = () => {

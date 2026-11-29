@@ -32,10 +32,13 @@ const ARUBA_ISLAND: [[number, number], [number, number]] = [
 ];
 
 /** Standard-style settings: keep 3D on, use bright daytime lighting. */
+/** Phones and tablets: 3D buildings only while the map is tilted (drawing them on a flat map warms the phone for nothing). */
+const isTouch = () => typeof window !== "undefined" && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+
 function configure(map: ReturnType<MapRef["getMap"]>) {
   try {
     map.setConfigProperty("basemap", "lightPreset", "day");
-    map.setConfigProperty("basemap", "show3dObjects", true);
+    map.setConfigProperty("basemap", "show3dObjects", !isTouch() || map.getPitch() > 10);
     map.setConfigProperty("basemap", "showPointOfInterestLabels", true);
   } catch {
     /* older style without config properties */
@@ -130,11 +133,13 @@ export default function ArubaMapMapbox(props: ArubaMapProps) {
     if (!interactive) return listings.map((l): Cluster<Item> => ({ id: l.listing_id, lat: l.lat, lng: l.lng, items: [l] }));
     return view ? clusterPoints(listings, view.zoom) : [];
   }, [listings, interactive, view]);
+  // only pins in (or near) the view: each pin is a page element the browser repositions every frame
+  // while the map moves, so hundreds of off-screen pins on the homepage's flying map kept phones busy
   const visibleClusters = useMemo(() => {
-    if (!view || !interactive) return clusters;
+    if (!view) return clusters;
     const [w, s, e, n] = view.box;
     return clusters.filter((c) => c.lng >= w && c.lng <= e && c.lat >= s && c.lat <= n);
-  }, [clusters, view, interactive]);
+  }, [clusters, view]);
 
   // Fit to whatever is visible whenever the set changes.
   useEffect(() => {
@@ -278,7 +283,18 @@ export default function ArubaMapMapbox(props: ArubaMapProps) {
           // Mapbox sets originalEvent only for moves made by hand
           reportViewport(e.target, Boolean((e as { originalEvent?: unknown }).originalEvent));
         }}
-        onPitchEnd={(e) => setIs3d(e.target.getPitch() > 10)}
+        onPitchEnd={(e) => {
+          const tilted = e.target.getPitch() > 10;
+          setIs3d(tilted);
+          if (isTouch()) {
+            try {
+              // the decorative homepage map stays flat-drawn on phones even while its tour tilts
+              e.target.setConfigProperty("basemap", "show3dObjects", tilted && interactive);
+            } catch {
+              /* older style without config properties */
+            }
+          }
+        }}
       >
         {interactive && <NavigationControl position={fill ? "bottom-right" : "top-left"} visualizePitch />}
 

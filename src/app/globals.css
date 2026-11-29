@@ -651,6 +651,30 @@ body {
   .baseline-logo-shine, .baseline-logo-rule-glow { display: none; }
 }
 
+/* ── Phones and tablets (touch screens): keep them cool (29 Nov 2026). Effects
+   that repaint every frame forever (a spinning gradient with blur and masks,
+   the AI ring, the badge shine) stand still at a lit point instead, as they
+   already do for reduced motion; desktop keeps every animation. */
+@media (hover: none) and (pointer: coarse) {
+  .run-line {
+    animation: none;
+    --run-a: 300deg;
+  }
+  .ai-ring,
+  [class*="ai-ring"] {
+    animation: none !important;
+  }
+  .pro-badge::after {
+    animation: none;
+    display: none;
+  }
+}
+/* a logo flash pauses while the logo is off screen (components/logo.tsx) */
+[data-offscreen] .baseline-logo-shine,
+[data-offscreen] .baseline-logo-arc-shine {
+  animation-play-state: paused;
+}
+
 /* ── Arriving after signing out (app/layout.tsx sets .arrive-dark before the
    first paint): the page starts in the goodbye screen's dark and fades up. */
 html.arrive-dark body::after {

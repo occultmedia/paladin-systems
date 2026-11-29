@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useEffect, useRef } from "react";
 
 /*
  * Brand: the product is "Baseline" (named Terminal until 28 Nov 2026), powered by Sequence Data.
@@ -58,9 +59,21 @@ export function BaselineLogo({ tone = "black", size = 19, run = true, className 
   const arc: React.CSSProperties = { width: `calc(100% - ${tracking}em)`, height: arcH, top: "1.3em", ["--rim" as string]: `${rim}px`, ["--ring" as string]: `${Math.round(100 - ((rim + 1.5) / arcH) * 100)}%` };
   const rimColor = tone === "black" ? "rgb(82 82 91 / 0.75)" : "rgb(228 228 231 / 0.85)";
   const atmosphere = tone === "black" ? "rgb(113 113 122 / 0.32)" : "rgb(172 250 104 / 0.22)";
+  // pause the flash while the logo is off screen (a footer logo needs no animation while you read the top)
+  const rootRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || !run || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) delete el.dataset.offscreen;
+      else el.dataset.offscreen = "";
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [run]);
   return (
     // room under the name for the arc, so it never crowds what comes below
-    <span className={`relative inline-flex items-center leading-none ${className}`} style={{ paddingBottom: Math.round(size * 0.3) }} aria-label="Baseline" role="img">
+    <span ref={rootRef} className={`relative inline-flex items-center leading-none ${className}`} style={{ paddingBottom: Math.round(size * 0.3) }} aria-label="Baseline" role="img">
       <span aria-hidden className="relative font-[family-name:var(--font-wordmark)] font-semibold uppercase" style={{ ...type, color: ink }}>
         Baseline
         <span className="baseline-logo-arc pointer-events-none absolute left-0" style={{ ...arc, borderTopColor: rimColor, boxShadow: `inset 0 ${rim * 2}px ${rim * 4}px -${rim}px ${atmosphere}` }} />

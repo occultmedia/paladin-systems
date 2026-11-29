@@ -12,7 +12,9 @@ import "lenis/dist/lenis.css";
 
 export function SmoothScroll() {
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // off for reduced motion, and on touch screens: they scroll smoothly by themselves,
+    // and Lenis' frame loop would keep the phone busy (and warm) the whole time
+    if (window.matchMedia("(prefers-reduced-motion: reduce), (hover: none) and (pointer: coarse)").matches) return;
     const lenis = new Lenis({
       lerp: 0.11,
       wheelMultiplier: 1,
