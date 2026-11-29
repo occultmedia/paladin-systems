@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 
 /*
  * Brand: the product is "Baseline" (named Terminal until 28 Nov 2026), powered by Sequence Data.
- * Logo: BASELINE with a lime glow sweeping through the letters (BaselineLogo).
+ * Logo: BΛSELINE (the A without its crossbar) with a lime glow sweeping through the letters (BaselineLogo).
  *  - sd-lockup-*.png   : "SD | Sequence Data" lockup (from public/brand/sequence-data-logo-2026.webp)
  *  - sd-monogram-*.png : the SD monogram alone
  *  - sd-icon.png       : white SD on black square (favicon / app icon)
@@ -36,13 +36,12 @@ export function SequenceMonogram({ className = "h-6 w-auto", tone = "black" }: {
 }
 
 /**
- * The Baseline logo (29 November 2026): BASELINE in letter-spaced Inter Tight
- * capitals, light grey, over the lit rim of a planet seen from space: a shallow
- * arc from the B to the E, thickest at the top, thinning and fading as it curves
- * away, with a soft atmosphere inside it. A lime glow sweeps through the letters
- * and along the rim from left to right, then rests, on a loop (still when motion
- * is reduced).
- * Before: a line through the middle of the name; before that a house outline.
+ * The Baseline logo (29 November 2026): just the name, like a luxury house mark.
+ * BΛSELINE in letter-spaced Inter Tight capitals, light grey, with one detail:
+ * the A drawn without its crossbar (Λ), clean and architectural. A lime glow
+ * sweeps through the letters from left to right, then rests, on a loop (still
+ * when motion is reduced, paused while the logo is off screen). The name is read
+ * out as "Baseline" (aria-label); the Λ is only drawn.
  *
  * `size` is the type size in px.
  */
@@ -51,14 +50,7 @@ export function BaselineLogo({ tone = "black", size = 19, run = true, className 
   const ink = tone === "black" ? "#8E9299" : "#D4D4D8";
   const tracking = 0.3; // letter spacing; the last letter's is taken back so the name ends with the E
   const type: React.CSSProperties = { fontSize: size, letterSpacing: `${tracking}em`, marginRight: `-${tracking}em`, lineHeight: 1.2 };
-  // under the name: the lit rim of a planet seen from space, a shallow arc from the B to the E, thickest at
-  // the top and thinning as it curves away, with a soft atmosphere just inside it
-  const arcH = Math.max(6, Math.round(size * 0.5));
-  const rim = Math.max(1, Math.round(size * 0.075 * 2) / 2);
-  // --ring: where the flash's band starts, as a share of the arc's height, so it is as thick as the rim at the top
-  const arc: React.CSSProperties = { width: `calc(100% - ${tracking}em)`, height: arcH, top: "1.3em", ["--rim" as string]: `${rim}px`, ["--ring" as string]: `${Math.round(100 - ((rim + 1.5) / arcH) * 100)}%` };
-  const rimColor = tone === "black" ? "rgb(82 82 91 / 0.75)" : "rgb(228 228 231 / 0.85)";
-  const atmosphere = tone === "black" ? "rgb(113 113 122 / 0.32)" : "rgb(172 250 104 / 0.22)";
+  const word = "B\u039BSELINE"; // BΛSELINE
   // pause the flash while the logo is off screen (a footer logo needs no animation while you read the top)
   const rootRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -72,22 +64,14 @@ export function BaselineLogo({ tone = "black", size = 19, run = true, className 
     return () => io.disconnect();
   }, [run]);
   return (
-    // room under the name for the arc, so it never crowds what comes below
-    <span ref={rootRef} className={`relative inline-flex items-center leading-none ${className}`} style={{ paddingBottom: Math.round(size * 0.3) }} aria-label="Baseline" role="img">
-      <span aria-hidden className="relative font-[family-name:var(--font-wordmark)] font-semibold uppercase" style={{ ...type, color: ink }}>
-        Baseline
-        <span className="baseline-logo-arc pointer-events-none absolute left-0" style={{ ...arc, borderTopColor: rimColor, boxShadow: `inset 0 ${rim * 2}px ${rim * 4}px -${rim}px ${atmosphere}` }} />
-        {run && (
-          // the same flash, travelling along the rim with the letters (the glow sits on the unclipped wrapper)
-          <span className="baseline-logo-rule-glow pointer-events-none absolute left-0" style={arc}>
-            <span className="baseline-logo-arc-shine absolute inset-0" />
-          </span>
-        )}
+    <span ref={rootRef} className={`relative inline-flex items-center leading-none ${className}`} aria-label="Baseline" role="img">
+      <span aria-hidden className="relative font-[family-name:var(--font-wordmark)] font-semibold" style={{ ...type, color: ink }}>
+        {word}
       </span>
       {run && (
         // the brand's running light: a lime glow passing through the same letters
-        <span aria-hidden className="baseline-logo-shine pointer-events-none absolute left-0 top-0 font-[family-name:var(--font-wordmark)] font-semibold uppercase" style={type}>
-          Baseline
+        <span aria-hidden className="baseline-logo-shine pointer-events-none absolute left-0 top-0 font-[family-name:var(--font-wordmark)] font-semibold" style={type}>
+          {word}
         </span>
       )}
     </span>

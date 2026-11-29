@@ -24,7 +24,7 @@ const sora = Sora({
 
 // The wordmark ("The rule", 28 November 2026)
 const interTight = Inter_Tight({
-  subsets: ["latin"],
+  subsets: ["latin", "greek"], // greek for the logo's Λ (the A without its crossbar)
   weight: ["600", "700"],
   variable: "--font-wordmark",
 });
