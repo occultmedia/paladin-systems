@@ -88,6 +88,8 @@ def baths_of(text: str) -> float | None:
 def price_of(item: dict[str, Any]) -> tuple[float | None, str | None, str | None]:
     """(price, currency, the text it came from). Prefers the USD price when both are given."""
     main, second = meta(item, "fave_property_price"), meta(item, "fave_property_sec_price")
+    # some agencies type thousands with a space ("318 000", HKG): join the groups first
+    main, second = (re.sub(r"(?<=\d)[ \u00a0\u202f](?=\d{3}\b)", "", t) if t else t for t in (main, second))
     for text in (second, main):
         if text and re.search(r"usd|\$", text, re.I) and parse_number(text):
             return parse_number(text), "USD", text

@@ -96,6 +96,7 @@ async def main() -> int:
 
     totals = SpiderStats()
     errors: list[str] = []
+    blocked: list[str] = []  # agencies whose site served a bot challenge tonight (not a failure of ours)
     records: list[dict] = []
     # Agencies run side by side, so a run takes as long as its slowest site.
     # Each site is still visited one page at a time, at its own pace.
@@ -108,7 +109,7 @@ async def main() -> int:
                 stats = await spider.run()
             except SiteBlockedError as exc:
                 # Never fight a block: log it, carry on with the other agencies, look at it by hand.
-                errors.append(f"{name}: blocked ({exc})")
+                blocked.append(f"{name}: blocked ({exc})")
                 log.error("[%s] stopped: %s", name, exc)
                 return
             except Exception as exc:  # noqa: BLE001 - one agency failing never stops the others
@@ -138,7 +139,7 @@ async def main() -> int:
             "rows_new": totals.rows_new,
             "rows_changed": totals.rows_changed,
             "rows_unchanged": totals.rows_unchanged,
-            "error": "; ".join(errors)[:2000] or None,
+            "error": "; ".join(errors + blocked)[:2000] or None,
         }).eq("id", run_id).execute()
 
     # Level 2: move what changed tonight into property_master (the dashboard).
@@ -158,6 +159,12 @@ async def main() -> int:
         else:
             print(json.dumps(records, indent=2, ensure_ascii=False))
 
+    if blocked:
+        # a site that puts up a bot check is left alone (never pushed past); its listings
+        # stay as they were and the rest of the night counts. Every site blocked is a failure.
+        log.warning("blocked tonight, listings kept as they were: %s", "; ".join(blocked))
+        if len(blocked) == len(names):
+            errors.extend(blocked)
     return 1 if errors else 0
 
 
