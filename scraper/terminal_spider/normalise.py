@@ -301,6 +301,10 @@ def read_raw(raw: dict[str, Any]) -> Fields:
         raise ValueError("no title or address")
 
     price = parse_number(raw.get("raw_price"))
+    # a price saved before "318 000" (thousands with spaces) was read right came out as 318:
+    # the original text, kept beside it, gives the real figure
+    if (not price or price < 10_000) and (from_text := parse_number(payload.get("price_text"))) and from_text >= 10_000:
+        price = from_text
     currency = (raw.get("raw_currency") or "USD").upper()
     # No home in Aruba sells for under $1,000: a "1" or "100" is a placeholder (HKG's sold listings show "$1").
     if not price or price < 10_000:  # placeholders such as HKG's $1 and $1,000: no Aruba property is under $10k

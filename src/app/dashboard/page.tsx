@@ -11,6 +11,7 @@
  * `repository` to it. Nothing in the UI layer needs to change.
  */
 
+import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar";
 import { ProBadge, StandardBadge } from "@/components/pro-badge";
 import { AccessGate } from "@/components/dashboard/access-gate";
 import { MarketReportView } from "@/components/dashboard/market-report";
@@ -402,7 +403,7 @@ function Header({ tab, onTab, updates, onUpdates, watchCount, onProfile, updated
   return (
     <header className="deck relative isolate z-40 border-b border-white/[0.08]">
       <GrainField variant="frost" particles="desktop" className="-z-10" />
-      <div className="mx-auto flex max-w-[1400px] flex-col px-4 pt-3 sm:px-6 lg:h-16 lg:flex-row lg:items-center lg:justify-between lg:pt-0">
+      <div className="mx-auto flex max-w-[1400px] flex-col px-4 py-2.5 sm:px-6 lg:h-16 lg:flex-row lg:items-center lg:justify-between lg:py-0">
         <div className="flex items-center justify-between gap-4 lg:justify-start lg:gap-12">
           <Logo />
           <div className="flex items-center gap-2 lg:hidden">
@@ -452,10 +453,7 @@ function Header({ tab, onTab, updates, onUpdates, watchCount, onProfile, updated
           <AccountMenu onProfile={onProfile} />
         </div>
 
-        {/* mobile tabs */}
-        <nav className="pb-3 pt-3 lg:hidden" aria-label="Primary mobile">
-          <TabSwitch tab={tab} onTab={onTab} watchCount={watchCount} full />
-        </nav>
+        {/* phones: the tabs live in the bottom bar (MobileTabBar) */}
       </div>
     </header>
   );
@@ -1010,7 +1008,7 @@ function FlagToast({ listings }: { listings?: Listing[] }) {
   const id = toast;
   const name = listings?.find((l) => l.listing_id === id)?.asset_name ?? id;
   return (
-    <div role="status" className="fixed inset-x-4 bottom-4 z-[1100] mx-auto flex max-w-md items-center gap-3 rounded-xl bg-zinc-950 px-4 py-3 text-[13px] text-white shadow-2xl">
+    <div role="status" className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[1100] lg:bottom-4 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-zinc-950 px-4 py-3 text-[13px] text-white shadow-2xl">
       <Flag size={14} className="shrink-0 text-lime" />
       <span className="min-w-0 flex-1">
         <b className="font-semibold">{name}</b> removed for every member · {FLAG_REASONS[f.reason]}
@@ -3651,10 +3649,11 @@ function Dashboard() {
 
   return (
     <MemberListingActions.Provider value={listingActions}>
-    <div className={`${inter.className} min-h-screen overflow-x-clip bg-white text-zinc-800 antialiased selection:bg-lime selection:text-zinc-950`}>
+    <div className={`${inter.className} min-h-screen overflow-x-clip bg-white pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 text-zinc-800 antialiased selection:bg-lime selection:text-zinc-950`}>
       <Header tab={tab} onTab={setTab} updates={updatesToday} onUpdates={openUpdates} watchCount={watchCount} onProfile={openProfile} updatedAt={updatedAt} />
 
-      <main className="mx-auto max-w-[1400px] px-4 pb-20 sm:px-6">
+      {/* a short, calm fade between tabs (opacity only: nothing to lay out again) */}
+      <motion.main key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.22, ease: "easeOut" }} className="mx-auto max-w-[1400px] px-4 pb-20 sm:px-6">
         {error ? (
           <div className={`${MONO} py-24 text-center text-[12px]`} style={{ color: C.down }}>
             FEED ERROR — {error}
@@ -3686,7 +3685,13 @@ function Dashboard() {
         ) : (
           <Watchlist listings={watchedLoading && !watched.length && watchRefs.length ? undefined : watched} runs={runs} onOpenListing={openListing} onBrowse={() => setTab("Listings")} />
         )}
-      </main>
+      </motion.main>
+
+      <MobileTabBar
+        tab={tab}
+        onTab={setTab}
+        tabs={TABS.map((t) => ({ id: t, label: t === "Market feed" ? "Market" : t, icon: TAB_ICON[t], count: t === "Watchlist" ? watchCount : undefined, fillWhenOn: t === "Watchlist" }))}
+      />
 
       <FlagToast listings={known} />
 

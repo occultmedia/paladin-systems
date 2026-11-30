@@ -35,6 +35,8 @@ def parse_number(text: str | None) -> float | None:
     """
     if not text:
         return None
+    # thousands typed with spaces ("318 000", HKG): join the groups first
+    text = re.sub(r"(?<!\d)(\d{1,3})((?:[ \u00a0\u202f]\d{3})+)\b", lambda m: m.group(1) + re.sub(r"\D", "", m.group(2)), str(text))
     match = _NUMBER.search(text)
     if not match:
         return None

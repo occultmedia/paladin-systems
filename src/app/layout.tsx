@@ -67,6 +67,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#ffffff",
+  viewportFit: "cover", // lets the dashboard's bottom tab bar sit above the iPhone home indicator
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -145,7 +145,7 @@ function ProfileForm({ initial, onSave, shared }: { initial: Profile; onSave: (p
       </Card>
 
       {/* save bar: sticks to the bottom while there are unsaved changes */}
-      <div className={`${dirty ? "sticky" : ""} bottom-4 z-20`}>
+      <div className={`${dirty ? "sticky" : ""} bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 lg:bottom-4`}>
         <div className={`flex flex-col gap-3 rounded-2xl px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between ${dirty ? "bg-zinc-950 text-white shadow-2xl" : "border border-zinc-200 bg-white"}`}>
           <p className={`text-[12.5px] ${dirty ? "text-zinc-300" : "text-zinc-500"}`}>
             {error ? <span className="text-[#F28B82]">{error}</span> : dirty ? "You have unsaved changes." : shared ? "Visible to every Baseline member." : "Saved on this device until your account is live."}
