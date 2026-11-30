@@ -8,6 +8,8 @@
 # Without them the job fails with a clear message (it does not skip silently).
 # Optional: ANTHROPIC_API_KEY, so Claude writes the nightly market report
 # (without it a computed report from the same facts is saved).
+# Optional: FIRECRAWL_API_KEY, so new Engel & Völkers Aruba listings are found
+# (its listing list needs a rendered page; without it known ones are re-read).
 #
 # Each site is read politely, one page at a time at its own pace (robots.txt and
 # Crawl-delay honoured, see scraper/terminal_spider/base.py); a site that shows a
@@ -48,6 +50,7 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
