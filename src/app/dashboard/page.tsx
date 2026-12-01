@@ -23,6 +23,7 @@ import { ListingPhoto } from "@/components/listing-photo";
 import { fmtArea, fmtPerArea, fmtSqft, perM2, pricePerM2, shortSize, toM2, toSqft } from "@/lib/units";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import { drawer, drop, dropIn, sheetIn } from "@/lib/motion";
 import { ViewToggle } from "@/components/dashboard/listing-popup";
 import { Wordmark } from "@/components/logo";
 import { FeedView } from "@/components/feed/feed-view";
@@ -346,12 +347,12 @@ function AccountMenu({ compact = false, onProfile }: { compact?: boolean; onProf
         )}
       </button>
 
+      <AnimatePresence>
       {open && (
         <motion.div
           role="menu"
-          initial={{ opacity: 0, y: -6, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          {...drop(dropIn)}
+          style={{ transformOrigin: "top right" }}
           className="absolute right-0 z-[1100] mt-2 w-64 origin-top-right overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl shadow-zinc-900/10"
         >
           <div className="border-b border-zinc-100 px-4 py-3">
@@ -398,6 +399,7 @@ function AccountMenu({ compact = false, onProfile }: { compact?: boolean; onProf
           </button>
         </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -728,7 +730,9 @@ function InfoTip({ label, children, align = "right" }: { label: string; children
         <Info size={12} strokeWidth={2} />
       </button>
       {open && (
-        <span
+        <motion.span
+          {...drop(dropIn)}
+          style={{ transformOrigin: align === "right" ? "top right" : "top left" }}
           role="tooltip"
           id={id}
           className={`absolute top-full z-50 mt-2 block w-[min(300px,calc(100vw-48px))] rounded-xl bg-zinc-950 p-3.5 whitespace-normal break-words text-left text-[12px] font-normal normal-case leading-relaxed tracking-normal text-zinc-300 shadow-2xl shadow-zinc-950/30 ${
@@ -736,7 +740,7 @@ function InfoTip({ label, children, align = "right" }: { label: string; children
           }`}
         >
           {children}
-        </span>
+        </motion.span>
       )}
     </span>
   );
@@ -2561,7 +2565,9 @@ function ActiveListings({
           ))}
         </div>
 
+        <AnimatePresence initial={false}>
         {moreOpen && (
+          <motion.div key="more" {...drop(drawer)} className="overflow-hidden">
           <div className="flex flex-wrap items-end gap-4 rounded-lg border border-zinc-200 bg-mint-soft p-4">
             <label className="block">
               <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">Min price</span>
@@ -2621,7 +2627,9 @@ function ActiveListings({
               <ShieldCheck size={13} /> High confidence only
             </button>
           </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </div>
 
       {/* map */}
@@ -2731,7 +2739,7 @@ function ActiveListings({
 
       {/* a group picked on the map or linked to, before its row is loaded */}
       {focusGroup && (
-        <section id={`row-${focusGroup}`} data-row={`row-${focusGroup}`} className="mt-8 scroll-mt-24 rounded-2xl border border-zinc-950 bg-mint-soft p-3 sm:p-4">
+        <motion.section key={focusGroup} {...drop(sheetIn)} id={`row-${focusGroup}`} data-row={`row-${focusGroup}`} className="mt-8 scroll-mt-24 rounded-2xl border border-zinc-950 bg-mint-soft p-3 sm:p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
               Selected{focusPin ? ` · ${focusPin.title}` : ""}
@@ -2741,7 +2749,7 @@ function ActiveListings({
             </button>
           </div>
           {renderGroup(focusGroup)}
-        </section>
+        </motion.section>
       )}
 
       {/* list */}
@@ -2863,7 +2871,7 @@ function ActiveListings({
                   </span>
                 </span>
               </button>
-              {open && <div className="pb-6">{renderGroup(g.key, l)}</div>}
+              {open && <motion.div {...drop(drawer)} className="overflow-hidden"><div className="pb-6">{renderGroup(g.key, l)}</div></motion.div>}
             </li>
           );
         })}
@@ -3062,9 +3070,11 @@ function ActiveListings({
                   {open && (
                     <tr className="bg-mint-soft">
                       <td colSpan={colCount} className="border-b border-zinc-300 p-0">
-                        <div className="sticky left-0 px-4 pb-6 pt-1" style={paneW ? { width: paneW } : undefined}>
-                          {renderGroup(g.key, l)}
-                        </div>
+                        <motion.div {...drop(drawer)} className="overflow-hidden">
+                          <div className="sticky left-0 px-4 pb-6 pt-1" style={paneW ? { width: paneW } : undefined}>
+                            {renderGroup(g.key, l)}
+                          </div>
+                        </motion.div>
                       </td>
                     </tr>
                   )}
@@ -3352,9 +3362,11 @@ function Watchlist({ listings, runs, onOpenListing, onBrowse }: { listings?: Lis
                       </div>
                     </div>
                     {open && (
-                      <div className="pt-6">
-                        <ListingDetails l={l}  />
-                      </div>
+                      <motion.div {...drop(drawer)} className="overflow-hidden">
+                        <div className="pt-6">
+                          <ListingDetails l={l}  />
+                        </div>
+                      </motion.div>
                     )}
                   </li>
                 );
@@ -3523,7 +3535,7 @@ function TerminalUpdates({
 
       {/* dropdown feed */}
       {open && (
-        <div className="absolute right-0 top-full z-40 mt-2 w-full max-w-[640px] overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_18px_40px_-12px_rgb(0_0_0/0.25)]">
+        <motion.div {...drop(dropIn)} style={{ transformOrigin: "top right" }} className="absolute right-0 top-full z-40 mt-2 w-full max-w-[640px] overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_18px_40px_-12px_rgb(0_0_0/0.25)]">
           <div className="max-h-[min(72vh,620px)] overflow-y-auto overscroll-contain" data-lenis-prevent>
           <section aria-label="AI Signal briefing" className="deck relative isolate overflow-hidden border-b border-zinc-200 px-4 py-4 [background-attachment:scroll] sm:px-5">
             <GrainField variant="ink" particles={false} className="-z-10" />
@@ -3684,7 +3696,7 @@ function TerminalUpdates({
               <ArrowRight size={13} strokeWidth={1.75} />
             </button>
           )}
-        </div>
+        </motion.div>
       )}
       </div>
     </div>
