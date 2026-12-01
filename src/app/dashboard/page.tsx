@@ -170,8 +170,9 @@ const fmtUsd = (n: number) => usd0.format(n);
 const fmtUsdCompact = (n: number) =>
   n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(2)}M` : usd0.format(n);
 const fmtDelta = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n).toFixed(1)}%`;
+/* A moment, in Aruba time (AST, UTC-4): "Dec 1, 2026, 12:41 AM AST". */
 const fmtTimestamp = (iso: string) =>
-  new Date(iso).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  `${new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Aruba" })} AST`;
 
 const deltaColor = (n: number) => (n > 0 ? C.up : n < 0 ? C.down : C.slate500);
 
@@ -544,12 +545,13 @@ const SIZE_STEPS = [75, 100, 150, 200, 300, 500, 1_000, 2_500, 5_000]; // m²
 const typeLine = (l: Listing) =>
   l.category === "Land" ? `Land · ${l.zoning}` : l.category === "Commercial" ? `Commercial · ${l.commercial_use}` : l.property_type;
 
+/* A calendar date ("2026-12-01") as written, or the Aruba-time date of a full timestamp. */
 const fmtDate = (iso: string) =>
-  new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso).toLocaleDateString("en-US", {
+  new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
-    timeZone: "UTC",
+    timeZone: iso.length === 10 ? "UTC" : "America/Aruba",
   });
 const fmtPriceStep = (n: number) => (n >= 1_000_000 ? `$${n / 1_000_000}M` : `$${n / 1000}k`);
 const DASH = <span className="text-zinc-300">—</span>;
@@ -819,7 +821,7 @@ function MemberListingPanel({ l }: { l: Listing }) {
               <button type="button" onClick={() => actions?.openListing(m.went_public!.listing_id)} className="font-semibold underline underline-offset-2">
                 {m.went_public.listing_id}
               </button>{" "}
-              on {fmtDate(m.went_public.at.slice(0, 10))}.
+              on {fmtDate(m.went_public.at)}.
             </p>
           )}
           {m.match && m.dup_acknowledged && (
@@ -1619,8 +1621,8 @@ function InterestedClients({ l }: { l: Listing }) {
                   </div>
                   {c.comment && <p className="mt-2 whitespace-pre-line text-[12px] leading-relaxed text-zinc-700">{c.comment}</p>}
                   <p className="mt-2 text-[10px] text-zinc-400">
-                    Added {fmtDate(c.added_at.slice(0, 10))}
-                    {c.updated_at && <> · edited {fmtDate(c.updated_at.slice(0, 10))}</>}
+                    Added {fmtDate(c.added_at)}
+                    {c.updated_at && <> · edited {fmtDate(c.updated_at)}</>}
                   </p>
                 </li>
               ),
@@ -3168,7 +3170,7 @@ function Watchlist({ listings, runs, onOpenListing, onBrowse }: { listings?: Lis
                         {l.agency.name}
                         {l.agent && <> · {l.agent.name}{l.agent.phone && <> · <span className="tabular-nums">{l.agent.phone}</span></>}</>}
                         {" · "}
-                        {l.is_new ? "Listed today" : `${l.days_on_market}d on market`} · pinned {fmtDate(e.pinned_at.slice(0, 10))}
+                        {l.is_new ? "Listed today" : `${l.days_on_market}d on market`} · pinned {fmtDate(e.pinned_at)}
                       </p>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <input
