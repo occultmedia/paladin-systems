@@ -10,7 +10,7 @@
 import { Gavel } from "lucide-react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Map, { Marker, NavigationControl, Popup, type MapRef } from "react-map-gl/mapbox";
+import Map, { AttributionControl, Marker, NavigationControl, Popup, type MapRef } from "react-map-gl/mapbox";
 import type { Listing, Signal } from "@/lib/aruba-data";
 import { ClusterList, HotFlame, HoverCard, PLATFORM_COLOR, PinClusterList, PinHoverCard, RentalHoverCard, SIGNAL_COLOR, SIGNAL_LABEL, pinPrice, type ArubaMapProps } from "./map-shared";
 import type { MapPin } from "@/lib/market-api";
@@ -269,7 +269,10 @@ export default function ArubaMapMapbox(props: ArubaMapProps) {
         pitchWithRotate={interactive}
         touchPitch={interactive}
         maxPitch={75}
-        attributionControl
+        // Mapbox's terms need its logo and credits visible: the credits fold into a small (i)
+        // button, and the logo sits bottom right, clear of the Map view's side panel.
+        attributionControl={false}
+        logoPosition="bottom-right"
         style={{ width: "100%", height: "100%" }}
         onLoad={(e) => {
           configure(e.target);
@@ -296,6 +299,7 @@ export default function ArubaMapMapbox(props: ArubaMapProps) {
           }
         }}
       >
+        <AttributionControl compact position="bottom-right" />
         {interactive && <NavigationControl position={fill ? "bottom-right" : "top-left"} visualizePitch />}
 
         {visibleClusters.map((c) =>
@@ -503,7 +507,7 @@ export default function ArubaMapMapbox(props: ArubaMapProps) {
       )}
 
       {interactive && (
-        <div className="pointer-events-none absolute inset-x-2 bottom-7 z-[2] flex flex-wrap gap-x-3 gap-y-1 rounded-lg border border-zinc-200 bg-white/95 px-2.5 py-1.5 text-[10px] text-zinc-600 sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-3 sm:max-w-[calc(100%-5rem)] sm:justify-end sm:gap-3 sm:px-3 sm:py-2 sm:text-[11px]">
+        <div className={`pointer-events-none absolute inset-x-2 z-[2] flex flex-wrap gap-x-3 gap-y-1 rounded-lg border border-zinc-200 bg-white/95 px-2.5 py-1.5 text-[10px] text-zinc-600 sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-3 sm:max-w-[calc(100%-5rem)] sm:justify-end sm:gap-3 sm:px-3 sm:py-2 sm:text-[11px] ${fill ? "top-2" : "bottom-7"}`}>
           {props.mode === "rentals" ? (
             <>
               {(Object.keys(PLATFORM_COLOR) as RentalPlatform[]).map((p) => (

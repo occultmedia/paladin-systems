@@ -30,7 +30,7 @@ import { SettingsView } from "@/components/settings/settings-view";
 import { GrainField } from "@/components/landing/grain-field";
 import { useProfile } from "@/lib/profile";
 import { Dialog } from "@/components/feed/profile-dialog";
-import { MapFullscreen, type AgencyOption, type FullPanel } from "@/components/dashboard/map-fullscreen";
+import { MapFullscreen, type AgencyOption, type ExitTab } from "@/components/dashboard/map-fullscreen";
 import { AddListingDialog } from "@/components/dashboard/add-listing";
 import { VISIBILITY_HINT, VISIBILITY_LABEL, agentRowToListing, useAgentListings } from "@/lib/agent-listings";
 import { BAND_COLOR, CONFIDENCE_RULES, confidenceBand, scoreConfidence } from "@/lib/confidence";
@@ -171,6 +171,8 @@ const fmtUsdCompact = (n: number) =>
   n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(2)}M` : usd0.format(n);
 const fmtDelta = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n).toFixed(1)}%`;
 /* A moment, in Aruba time (AST, UTC-4): "Dec 1, 2026, 12:41 AM AST". */
+/** Where the member's Map / Table choice is kept (this browser only). */
+const VIEW_KEY = "baseline.view";
 const fmtTimestamp = (iso: string) =>
   `${new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Aruba" })} AST`;
 
@@ -1974,7 +1976,7 @@ function ActiveListings({
   initialOpenId?: string;
   initialNewToday?: boolean;
   /** Leaving full-screen mode from the Watchlist or Market feed panel opens that tab. */
-  onExitTo?: (tab: FullPanel) => void;
+  onExitTo?: (tab: ExitTab) => void;
   /** Pinned listings, for the Watchlist panel in full-screen mode. */
   watched: Listing[];
   /** Opens the Auctions tab. */
@@ -2011,12 +2013,29 @@ function ActiveListings({
   const [popupId, setPopupId] = useState<string | null>(null);
   // A group opened from the map or a link that is not among the rows loaded so far.
   const [focusId, setFocusId] = useState<string | null>(null);
-  // Baseline opens in Normal view; the switch on the map opens Dashboard view (full screen).
-  const [fullMap, setFullMap] = useState(false);
-  const closeFullMap = useCallback((tab: FullPanel = "Listings") => {
-    setFullMap(false);
+  // Baseline opens on the Map (full screen) unless this member last chose the Table; the
+  // choice is kept per browser. Read after hydration, so server and client render alike.
+  const [fullMap, setFullMapState] = useState(false);
+  const setFullMap = useCallback((on: boolean) => {
+    setFullMapState(on);
+    try {
+      localStorage.setItem(VIEW_KEY, on ? "map" : "table");
+    } catch {}
+  }, []);
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(VIEW_KEY);
+    } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved choice exists only in the browser
+    if (saved !== "table") setFullMapState(true);
+  }, []);
+  // Only the Map / Table switch is remembered; Esc or "New post" leave the map for now.
+  const closeFullMap = useCallback((tab: ExitTab = "Listings", chosen = false) => {
+    if (chosen) setFullMap(false);
+    else setFullMapState(false);
     if (tab !== "Listings") onExitTo?.(tab);
-  }, [onExitTo]);
+  }, [onExitTo, setFullMap]);
 
   // Notary auctions on the map (every member; RLS: public.is_member()).
   const { auctions } = useAuctions();
@@ -2578,6 +2597,13 @@ function ActiveListings({
         statusCounts={statusCounts}
         onStatus={(st) => {
           setStatus(st);
+          setOpenId(null);
+        }}
+        quick={signal === "UNDERVALUED" ? "below" : dropsOnly ? "drops" : newOnly ? "new" : "all"}
+        onQuick={(q) => {
+          setSignal(q === "below" ? "UNDERVALUED" : "ALL");
+          setDropsOnly(q === "drops");
+          setNewOnly(q === "new");
           setOpenId(null);
         }}
       />

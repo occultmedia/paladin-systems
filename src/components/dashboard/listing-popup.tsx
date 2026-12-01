@@ -147,7 +147,7 @@ export function ListingPopup({
 
 export type TerminalView = "dashboard" | "normal";
 
-/** Dashboard view (full screen) ↔ Normal view switch. */
+/** Map (full screen) ↔ Table switch. */
 export function ViewToggle({
   value,
   onChange,
@@ -161,8 +161,8 @@ export function ViewToggle({
 }) {
   const dark = tone === "dark";
   const options: Array<[TerminalView, string, string]> = [
-    ["dashboard", "Dashboard view", "Dashboard"],
-    ["normal", "Normal view", "Normal"],
+    ["dashboard", "Map", "Map"],
+    ["normal", "Table", "Table"],
   ];
   return (
     <div role="group" aria-label="View" className={`${dark ? "glass-dark" : "glass"} inline-flex rounded-full p-1 ${className}`}>

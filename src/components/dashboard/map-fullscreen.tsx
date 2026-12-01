@@ -14,7 +14,7 @@ import { ListingPhoto } from "@/components/listing-photo";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, LayoutList, Map as MapIcon, Megaphone, Pin, Plus, Search, X } from "lucide-react";
+import { ArrowLeft, Gavel, LayoutList, Map as MapIcon, Megaphone, Pin, Plus, Search, Settings, X } from "lucide-react";
 import { Wordmark } from "@/components/logo";
 import { GrainField } from "@/components/landing/grain-field";
 import { PostCard, SharedNotice } from "@/components/feed/feed-view";
@@ -36,6 +36,8 @@ const ArubaMap = dynamic(() => import("./aruba-map"), {
 const noopSubscribe = () => () => {};
 
 export type FullPanel = "Listings" | "Watchlist" | "Market feed";
+/** Where leaving the map can land: a panel's own tab, or Auctions / Settings. */
+export type ExitTab = FullPanel | "Auctions" | "Settings";
 const PANELS: Array<{ id: FullPanel; icon: typeof Pin }> = [
   { id: "Listings", icon: LayoutList },
   { id: "Watchlist", icon: Pin },
@@ -43,6 +45,15 @@ const PANELS: Array<{ id: FullPanel; icon: typeof Pin }> = [
 ];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+/** One-tap filters above the map's list. */
+export type QuickFilter = "all" | "below" | "drops" | "new";
+const QUICK: Array<[QuickFilter, string]> = [
+  ["all", "All"],
+  ["below", "Below market"],
+  ["drops", "Price drops"],
+  ["new", "New this week"],
+];
 
 export interface AgencyOption {
   key: string;
@@ -89,7 +100,7 @@ function Row({
       onClick={onPick}
       onMouseEnter={() => onHover(id ?? l.listing_id)}
       onMouseLeave={() => onHover(null)}
-      className={`flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-colors ${on ? "bg-zinc-950 text-white" : "hover:bg-white/70"}`}
+      className={`flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-colors ${on ? "bg-zinc-950 text-white" : "hover:bg-zinc-100"}`}
     >
       <span className="relative shrink-0">
         {l.photo_url ? (
@@ -143,7 +154,8 @@ function Row({
             </span>
           ) : isClosed(l) ? (
             <span className={on ? "text-zinc-400" : "text-zinc-500"}>last asking</span>
-          ) : (
+          ) : band === "High" ? null : (
+            // shown only when Baseline is unsure the listing is still for sale
             <span
               className="tabular-nums"
               style={{ color: on ? "#ACFA68" : BAND_COLOR[band] }}
@@ -385,6 +397,8 @@ export function MapFullscreen({
   status,
   statusCounts,
   onStatus,
+  quick,
+  onQuick,
 }: {
   open: boolean;
   /** The list, loaded a page at a time (same filters and map area as the normal view). */
@@ -407,7 +421,7 @@ export function MapFullscreen({
   onSelect: (key: string) => void;
   onHover: (key: string | null) => void;
   /** Leave full screen, landing on the normal view of this tab. */
-  onExit: (tab: FullPanel) => void;
+  onExit: (tab: ExitTab, chosen?: boolean) => void;
   /** Everything about one group (a home, or a project's units), in a glass window over the map. */
   renderGroup: (key: string) => React.ReactNode;
   /** Opens the Add listing form (agents adding a property by hand). */
@@ -420,6 +434,9 @@ export function MapFullscreen({
   status: ListingStatus;
   statusCounts: Record<ListingStatus, number>;
   onStatus: (s: ListingStatus) => void;
+  /** Below market / Price drops / New this week, shared with the Table's filters. */
+  quick: QuickFilter;
+  onQuick: (q: QuickFilter) => void;
 }) {
   const [panel, setPanel] = useState<FullPanel>("Listings");
   const [mobileView, setMobileView] = useState<"Map" | FullPanel>("Map");
@@ -432,7 +449,9 @@ export function MapFullscreen({
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // Esc steps back one level: full details, then the open card, then the map itself
       if (detailsOpen) setDetailsOpen(false);
+      else if (selectedId) onSelect("");
       else onExit(panel);
     };
     document.addEventListener("keydown", onKey);
@@ -442,7 +461,7 @@ export function MapFullscreen({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, onExit, panel, detailsOpen]);
+  }, [open, onExit, panel, detailsOpen, selectedId, onSelect]);
 
   // Portals only exist in the browser; wait until after hydration (the page can open in full screen).
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
@@ -507,6 +526,27 @@ export function MapFullscreen({
       </select>
     </label>
   );
+  const quickChips = (
+    <div role="group" aria-label="Show" className="no-scrollbar mt-2 flex gap-1 overflow-x-auto">
+      {QUICK.map(([id, label]) => {
+        const on = quick === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onQuick(id)}
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
+              on ? "bg-lime text-zinc-950" : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950"
+            }`}
+          >
+            {id === "below" && <HotFlame size={11} />}
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
   // Showing 24 of 148 properties in view · Load more (cursor paging)
   const pager = (
     <nav aria-label="More listings" className="flex items-center justify-between gap-2 px-3 py-2">
@@ -533,7 +573,7 @@ export function MapFullscreen({
         <button
           type="button"
           onClick={onAddListing}
-          className="mb-1 flex w-full items-center gap-3 rounded-xl border border-dashed border-zinc-300 p-2.5 text-left transition-colors hover:border-zinc-950 hover:bg-white/70"
+          className="mb-1 flex w-full items-center gap-3 rounded-xl border border-dashed border-zinc-300 p-2.5 text-left transition-colors hover:border-zinc-950 hover:bg-zinc-50"
         >
           <span className="grid h-12 w-16 shrink-0 place-items-center rounded-lg bg-zinc-950 text-lime">
             <Plus size={16} strokeWidth={2.2} />
@@ -601,25 +641,43 @@ export function MapFullscreen({
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-lime opacity-70 motion-reduce:animate-none" />
                   <span className="relative inline-flex size-2 rounded-full bg-lime" />
                 </span>
-                Dashboard view ·{" "}
                 <span className="text-white">{pins.length}</span> on the map
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <ViewToggle tone="dark" value="dashboard" onChange={() => onExit(panel)} />
+              {/* the rest of Baseline, one tap from the map */}
+              <button
+                type="button"
+                onClick={() => onExit("Auctions")}
+                aria-label="Auctions"
+                className="inline-flex items-center gap-1.5 rounded-full p-2 text-[12.5px] font-semibold text-white/75 transition-colors hover:bg-white/10 hover:text-white sm:px-3 sm:py-1.5"
+              >
+                <Gavel size={14} strokeWidth={1.9} /> <span className="hidden sm:inline">Auctions</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onExit("Settings")}
+                aria-label="Settings"
+                title="Settings"
+                className="grid size-8 place-items-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <Settings size={15} strokeWidth={1.9} />
+              </button>
+              <ViewToggle tone="dark" value="dashboard" onChange={() => onExit(panel, true)} />
               <kbd className="hidden rounded border border-white/20 px-1 font-mono text-[10px] text-zinc-400 md:inline">Esc</kbd>
             </div>
           </div>
 
           <div className="relative flex min-h-0 flex-1">
             {/* side panel (desktop) */}
-            <aside className={`glass absolute bottom-3 left-3 top-3 z-[4] hidden w-[380px] flex-col overflow-hidden rounded-2xl ${panel === "Market feed" ? "" : "lg:flex"}`}>
-              <div className="border-b border-white/60 p-3">
+            <aside className={`absolute bottom-3 left-3 top-3 z-[4] hidden w-[380px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_0_0_1px_rgb(10_10_10/0.06),0_24px_60px_-28px_rgb(10_10_10/0.45)] ${panel === "Market feed" ? "" : "lg:flex"}`}>
+              <div className="border-b border-zinc-200 p-3">
                 <PanelTabs value={panel} onChange={setPanel} />
                 {panel === "Listings" && (
                   <div className="mt-2">
                     {statusTabs}
                     {agencySelect}
+                    {quickChips}
                   </div>
                 )}
               </div>
@@ -630,7 +688,7 @@ export function MapFullscreen({
               >
                 {panel !== "Market feed" && list(panel)}
               </div>
-              {panel === "Listings" && <div className="shrink-0 border-t border-zinc-200 bg-white/80">{pager}</div>}
+              {panel === "Listings" && <div className="shrink-0 border-t border-zinc-200 bg-white">{pager}</div>}
             </aside>
 
             {/* Market feed (desktop): the board takes the whole screen, no map */}
@@ -724,6 +782,7 @@ export function MapFullscreen({
                     <div className="pb-1">
                       {statusTabs}
                       {agencySelect}
+                      {quickChips}
                     </div>
                   )}
                   {list(mobileView)}
