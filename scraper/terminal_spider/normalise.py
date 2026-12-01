@@ -453,6 +453,60 @@ def project_pin(row: dict[str, Any], masters: list[dict[str, Any]], exact: set[s
     return None
 
 
+STRAY_M = 1500  # a pin this far from the rest of its building is the agency's slip
+AGREE_M = 400  # most other listings of the building must sit this close together
+
+
+def street_key(address: str | None) -> str:
+    """'Salina Cerca 131, Noord.' -> 'salina cerca 131' (place names and 'Aruba' left out); '' without a house number."""
+    words = [w for w in re.findall(r"[a-zà-ÿ0-9]+", (address or "").lower()) if w not in PLACE_WORDS and w != "aruba"]
+    return " ".join(words) if any(w.isdigit() for w in words) else ""
+
+
+# words in a listing title that say what is for sale, not which building ("3 Bedroom condo for sale")
+LISTING_WORDS = {"bedroom", "bedrooms", "studio", "unit", "units", "sale", "condo", "condos", "condominium", "apartment", "apartments", "penthouse", "villa", "house", "home"}
+
+
+def building_key(name: str) -> set[str]:
+    return project_key(name) - LISTING_WORDS
+
+
+def stray_pin(row: dict[str, Any], masters: list[dict[str, Any]], exact: set[str]) -> dict[str, Any] | None:
+    """
+    A unit whose page prints a pin far away from where the other listings of the same
+    building put it (1 Dec 2026: one RE/MAX "Arashi Boutique Condominiums" listing was pinned
+    in Dakota, 7 km from the building at Salina Cerca 131, Noord, where RE/MAX, KW, NOBA and
+    The Agency pin its other units). Returns the listing to borrow the pin from, or None.
+
+    Same building: the same name, word for word. A name that is only a place ("Arashi",
+    "Eagle Beach") also needs the same street address, so "Condo for sale Eagle Beach" is not
+    taken for a building. At least two, and most, of the others must agree within 400 m.
+    """
+    key = building_key(row["asset_name"])
+    if row.get("property_type") not in UNIT_TYPES or not key or max(map(len, key)) < 4 or row.get("lat") is None:
+        return None
+    street = street_key(row.get("address"))
+    if key <= PLACE_WORDS and not street:
+        return None
+    others = [
+        m for m in masters
+        if m["id"] in exact and m.get("source_url") != row.get("source_url") and m.get("lat") is not None
+        and m.get("property_type") in UNIT_TYPES and building_key(m["asset_name"]) == key
+    ]
+    if key <= PLACE_WORDS and not any(street_key(m.get("address")) == street for m in others):
+        return None
+    if len(others) < 2:
+        return None
+    lat = sorted(m["lat"] for m in others)[len(others) // 2]
+    lng = sorted(m["lng"] for m in others)[len(others) // 2]
+    agree = [m for m in others if distance_m(m["lat"], m["lng"], lat, lng) <= AGREE_M]
+    if len(agree) < 2 or len(agree) < 0.6 * len(others):
+        return None  # they do not agree either: leave it to a person
+    if distance_m(row["lat"], row["lng"], lat, lng) <= STRAY_M:
+        return None
+    return min(agree, key=lambda m: distance_m(m["lat"], m["lng"], lat, lng))
+
+
 def match_score(a: dict[str, Any], b: dict[str, Any]) -> int:
     if a["asset_class"] != b["asset_class"]:
         return 0
@@ -614,6 +668,14 @@ class Normaliser:
                     if near:
                         f.row.update(lat=near["lat"], lng=near["lng"], district=near["district"])
                         log.info("pin of %s borrowed from %s", f.row["asset_name"], near["listing_id"])
+                else:
+                    near = stray_pin(f.row, masters, exact)
+                    if near:
+                        log.warning(
+                            "pin of %s (%s) is %.1f km from the rest of its building: moved to %s's",
+                            f.row["asset_name"], raw["source_url"], distance_m(f.row["lat"], f.row["lng"], near["lat"], near["lng"]) / 1000, near["listing_id"],
+                        )
+                        f.row.update(lat=near["lat"], lng=near["lng"], district=near["district"])
                 pid = raw.get("property_id")
                 master = by_id.get(pid) if pid else None
                 if master is None and not pid:
