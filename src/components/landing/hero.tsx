@@ -17,6 +17,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { BaselineLogo } from "@/components/logo";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { DROP_SOFT, drop, dropIn } from "@/lib/motion";
 import { useEffect, useRef, useState } from "react";
 import { Gavel, LayoutList, Megaphone, Pin, Search, Settings, Sparkles } from "lucide-react";
 import { StandardBadge } from "@/components/pro-badge";
@@ -250,10 +251,8 @@ function TerminalWindow({
             {event && (
               <motion.div
                 key={event.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 6 }}
-                transition={{ duration: 0.4, ease: EASE }}
+                {...drop(dropIn)}
+                style={{ transformOrigin: "bottom left" }}
                 className="pointer-events-none absolute bottom-4 left-4 right-4 max-w-[320px] rounded-xl p-3.5 glass"
               >
                 <span className="absolute -top-2.5 left-3.5 rounded-full bg-zinc-950 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-lime shadow-sm">{event.feature}</span>
@@ -345,9 +344,9 @@ export function Hero({
       {/* the product, in a window over Aruba */}
       <div className="mx-auto max-w-[1240px]">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, ease: EASE, delay: 0.35 }}
+          initial={{ opacity: 0, y: 30, scale: 0.97, filter: "blur(10px)" }}
+          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+          transition={{ ...DROP_SOFT, delay: 0.35, opacity: { duration: 0.5, delay: 0.35 }, filter: { duration: 0.6, delay: 0.35 } }}
           className="relative overflow-hidden rounded-t-2xl sm:mx-0"
         >
           {/* brand backdrop: grainy lime-to-black gradient with drifting particles */}

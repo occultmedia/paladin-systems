@@ -9,6 +9,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import { drop, sheetIn } from "@/lib/motion";
 import { ArrowRight, Check } from "lucide-react";
 
 export type Audience = {
@@ -20,7 +21,6 @@ export type Audience = {
   visual: React.ReactNode;
 };
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function AudienceTabs({ items }: { items: Audience[] }) {
   const [active, setActive] = useState(items[0].id);
@@ -52,10 +52,7 @@ export function AudienceTabs({ items }: { items: Audience[] }) {
           key={a.id}
           id={`aud-${a.id}`}
           role="tabpanel"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.3, ease: EASE }}
+          {...drop(sheetIn)}
           className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-16"
         >
           <div>

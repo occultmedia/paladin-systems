@@ -9,6 +9,7 @@
 
 import { RunLine } from "@/components/run-line";
 import { AnimatePresence, motion } from "framer-motion";
+import { drop, sheetIn } from "@/lib/motion";
 import { ArrowDown, ArrowUp, Bell, MessageCircle, Minus, Pin, Sparkles, Users } from "lucide-react";
 import { TypeText } from "@/components/ai/ai-visuals";
 import Link from "next/link";
@@ -560,10 +561,7 @@ export function TerminalPreview({ data }: { data: PreviewData }) {
             <motion.div
               key={active}
               className="h-full"
-              initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
-              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+              {...drop(sheetIn)}
             >
               {active === "index" && <IndexPane data={data} />}
               {active === "history" && <HistoryPane data={data} />}

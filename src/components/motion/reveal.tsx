@@ -6,6 +6,7 @@
  */
 
 import { animate, motion, MotionConfig, useInView, useMotionValue, useTransform, type HTMLMotionProps } from "framer-motion";
+import { DROP, DROP_SOFT } from "@/lib/motion";
 import { useEffect, useRef } from "react";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -25,10 +26,10 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y, scale: 0.985, filter: "blur(4px)" }}
+      whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
       viewport={{ once: true, margin: "0px 0px -12% 0px" }}
-      transition={{ duration: 0.7, ease: EASE, delay }}
+      transition={{ ...DROP_SOFT, delay, opacity: { duration: 0.45, delay }, filter: { duration: 0.5, delay } }}
       {...rest}
     >
       {children}
@@ -56,8 +57,8 @@ export function StaggerItem({ children, className }: { children: React.ReactNode
     <motion.div
       className={className}
       variants={{
-        hidden: { opacity: 0, y: 16 },
-        show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
+        hidden: { opacity: 0, y: 16, scale: 0.97, filter: "blur(4px)" },
+        show: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { ...DROP, opacity: { duration: 0.35 }, filter: { duration: 0.4 } } },
       }}
     >
       {children}

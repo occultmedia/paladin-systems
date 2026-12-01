@@ -8,11 +8,11 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { drawer, drop } from "@/lib/motion";
 import { Plus } from "lucide-react";
 
 export type FaqItem = { q: string; a: string };
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function Faq({ items }: { items: FaqItem[] }) {
   const [open, setOpen] = useState<number | null>(0);
@@ -52,10 +52,8 @@ export function Faq({ items }: { items: FaqItem[] }) {
                 <motion.div
                   id={`faq-${i}`}
                   role="region"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.32, ease: EASE }}
+                  {...drop(drawer)}
+                  className="overflow-hidden"
                 >
                   <p className="max-w-[72ch] px-5 pb-5 text-[14.5px] leading-relaxed text-zinc-600 sm:px-6 sm:pb-6">{it.a}</p>
                 </motion.div>
