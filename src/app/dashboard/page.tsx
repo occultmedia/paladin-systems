@@ -2238,6 +2238,124 @@ function ActiveListings({
     `inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-3 py-2 text-[12px] font-medium transition-colors active:scale-[0.97] ${
       on ? "border-zinc-950 bg-zinc-950 text-lime" : "border-zinc-300 bg-white text-zinc-700 hover:border-zinc-500"
     }`;
+  // The map panel's "Filters" drawer: the Table's filters, stacked for a 380px column. The quick
+  // buttons (Below market, Price drops, New this week) and the agency menu stay on the panel itself.
+  const mapFilterCount =
+    (query ? 1 : 0) + (category !== "All" ? 1 : 0) + (subtypes.length ? 1 : 0) + (district !== "All" ? 1 : 0) +
+    (signal !== "ALL" && signal !== "UNDERVALUED" ? 1 : 0) + (tenure !== "All" ? 1 : 0) + (newToday ? 1 : 0) + (offMarket ? 1 : 0) +
+    [priceMin, priceMax, bedsMin, sizeMin].filter(Boolean).length + (pool !== "Any" ? 1 : 0) + (reliableOnly ? 1 : 0);
+  const fieldLabel = "mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  const mapFilters = (
+    <div className="space-y-3.5">
+      <label className="relative block">
+        <span className="sr-only">Search listings</span>
+        <Search size={13} strokeWidth={1.5} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, project, district, ID" className={`${selectCls} w-full pl-8 placeholder:text-zinc-400`} />
+      </label>
+      <div>
+        <span className={fieldLabel}>Category</span>
+        <div className="flex overflow-hidden rounded-md border border-zinc-950" role="group" aria-label="Category">
+          {CATEGORY_FILTERS.map((f) => (
+            <button key={f.value} type="button" onClick={() => pickCategory(f.value)} aria-pressed={category === f.value} className={`${segBtn(category === f.value)} flex-1 px-2`}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <span className={fieldLabel}>{TYPE_LABEL[category]}</span>
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" onClick={() => setSubtypes([])} className={`${chip(subtypes.length === 0)} px-2.5 py-1`}>All</button>
+          {TYPE_OPTIONS[category].map((t) => (
+            <button key={t} type="button" onClick={() => toggleSubtype(t)} aria-pressed={subtypes.includes(t)} className={`${chip(subtypes.includes(t))} px-2.5 py-1`}>
+              {t}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label className="block">
+        <span className={fieldLabel}>District</span>
+        <select value={district} onChange={(e) => setDistrict(e.target.value)} className={`${selectCls} w-full`}>
+          {districts.map((d) => (
+            <option key={d} value={d}>{d === "All" ? "All districts" : d}</option>
+          ))}
+        </select>
+      </label>
+      {!isClosed({ status }) && (
+        <div>
+          <span className={fieldLabel}>Value</span>
+          <div className="flex overflow-hidden rounded-md border border-zinc-300" role="group" aria-label="Value">
+            {SIGNAL_FILTERS.map((f) => (
+              <button key={f.value} type="button" onClick={() => setSignal(f.value)} aria-pressed={signal === f.value} className={`${segBtn(signal === f.value)} flex-1 px-1.5`}>
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2.5">
+        <label className="block">
+          <span className={fieldLabel}>Min price</span>
+          <select value={priceMin} onChange={(e) => setPriceMin(Number(e.target.value))} className={`${selectCls} w-full`}>
+            <option value={0}>No min</option>
+            {PRICE_STEPS.map((p) => <option key={p} value={p}>{fmtPriceStep(p)}</option>)}
+          </select>
+        </label>
+        <label className="block">
+          <span className={fieldLabel}>Max price</span>
+          <select value={priceMax} onChange={(e) => setPriceMax(Number(e.target.value))} className={`${selectCls} w-full`}>
+            <option value={0}>No max</option>
+            {PRICE_STEPS.map((p) => <option key={p} value={p}>{fmtPriceStep(p)}</option>)}
+          </select>
+        </label>
+        {!nonResidential && (
+          <label className="block">
+            <span className={fieldLabel}>Bedrooms</span>
+            <select value={bedsMin} onChange={(e) => setBedsMin(Number(e.target.value))} className={`${selectCls} w-full`}>
+              <option value={0}>Any</option>
+              {[1, 2, 3, 4, 5, 6, 7].map((b) => <option key={b} value={b}>{b}+</option>)}
+            </select>
+          </label>
+        )}
+        <label className="block">
+          <span className={fieldLabel}>{landOnly ? "Min lot size" : "Min size"}</span>
+          <select value={sizeMin} onChange={(e) => setSizeMin(Number(e.target.value))} className={`${selectCls} w-full`}>
+            <option value={0}>Any</option>
+            {SIZE_STEPS.map((s) => <option key={s} value={s}>{`${int.format(s)}+ m²`}</option>)}
+          </select>
+        </label>
+        <label className="block">
+          <span className={fieldLabel}>Pool</span>
+          <select value={pool} onChange={(e) => setPool(e.target.value as typeof pool)} className={`${selectCls} w-full`}>
+            <option value="Any">Any</option>
+            <option value="Has pool">Has a pool</option>
+            <option value="Private pool">Private pool</option>
+            <option value="Shared pool">Shared pool</option>
+            <option value="No pool">No pool</option>
+          </select>
+        </label>
+        <label className="block">
+          <span className={fieldLabel}>Land title</span>
+          <select value={tenure} onChange={(e) => setTenure(e.target.value as typeof tenure)} className={`${selectCls} w-full`}>
+            {(["All", ...TENURES, "None"] as const).map((t) => (
+              <option key={t} value={t}>{t === "All" ? "Any title" : t === "None" ? "Not stated" : t}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        <button type="button" onClick={() => setNewToday((v) => !v)} aria-pressed={newToday} className={toggleCls(newToday)}>
+          New today{facets ? ` · ${facets.new_today}` : ""}
+        </button>
+        <button type="button" onClick={() => setOffMarket((v) => !v)} aria-pressed={offMarket} className={toggleCls(offMarket)} title="Listings agents added by hand, not on public sites">
+          Off-market{facets ? ` · ${facets.off_market}` : ""}
+        </button>
+        <button type="button" onClick={() => setReliableOnly((v) => !v)} aria-pressed={reliableOnly} className={toggleCls(reliableOnly)} title="Confidence score 80% or higher">
+          <ShieldCheck size={13} /> High confidence
+        </button>
+      </div>
+    </div>
+  );
   const td = "px-2.5 py-4 border-b border-zinc-200 align-top";
   const num = `${td} ${MONO} text-right text-[13px] text-zinc-800`;
   // listing, district, status, asking, $/sqft, signal, listed, chevron + the category-dependent columns
@@ -2599,6 +2717,9 @@ function ActiveListings({
           setStatus(st);
           setOpenId(null);
         }}
+        filters={mapFilters}
+        filterCount={mapFilterCount}
+        onClearFilters={mapFilterCount || filtersActive ? clearAll : undefined}
         quick={signal === "UNDERVALUED" ? "below" : dropsOnly ? "drops" : newOnly ? "new" : "all"}
         onQuick={(q) => {
           setSignal(q === "below" ? "UNDERVALUED" : "ALL");

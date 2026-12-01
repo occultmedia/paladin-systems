@@ -14,7 +14,7 @@ import { ListingPhoto } from "@/components/listing-photo";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Gavel, LayoutList, Map as MapIcon, Megaphone, Pin, Plus, Search, Settings, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, Gavel, LayoutList, Map as MapIcon, Megaphone, Pin, Plus, Search, Settings, SlidersHorizontal, X } from "lucide-react";
 import { Wordmark } from "@/components/logo";
 import { GrainField } from "@/components/landing/grain-field";
 import { PostCard, SharedNotice } from "@/components/feed/feed-view";
@@ -399,6 +399,9 @@ export function MapFullscreen({
   onStatus,
   quick,
   onQuick,
+  filters,
+  filterCount = 0,
+  onClearFilters,
 }: {
   open: boolean;
   /** The list, loaded a page at a time (same filters and map area as the normal view). */
@@ -437,10 +440,17 @@ export function MapFullscreen({
   /** Below market / Price drops / New this week, shared with the Table's filters. */
   quick: QuickFilter;
   onQuick: (q: QuickFilter) => void;
+  /** The rest of the Table's filters, shown when "Filters" is open (Listings panel). */
+  filters?: React.ReactNode;
+  /** How many of those are set (the badge on the Filters button). */
+  filterCount?: number;
+  /** Clears every filter; only passed while one is set. */
+  onClearFilters?: () => void;
 }) {
   const [panel, setPanel] = useState<FullPanel>("Listings");
   const [mobileView, setMobileView] = useState<"Map" | FullPanel>("Map");
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const panelRef = useRef<HTMLDivElement>(null);
   const mobilePanelRef = useRef<HTMLDivElement>(null);
@@ -507,8 +517,51 @@ export function MapFullscreen({
         ))}
     </div>
   );
+  const filtersButton = filters ? (
+    <button
+      type="button"
+      onClick={() => setFiltersOpen((v) => !v)}
+      aria-expanded={filtersOpen}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-[12.5px] font-semibold transition-colors ${
+        filtersOpen || filterCount > 0 ? "border-zinc-950 bg-zinc-950 text-lime" : "border-zinc-300 bg-white text-zinc-700 hover:border-zinc-950 hover:text-zinc-950"
+      }`}
+    >
+      <SlidersHorizontal size={13} strokeWidth={1.9} />
+      Filters
+      {filterCount > 0 && <span className="rounded-full bg-lime px-1.5 text-[10.5px] tabular-nums text-zinc-950">{filterCount}</span>}
+      <ChevronDown size={13} className={`transition-transform ${filtersOpen ? "rotate-180" : ""}`} />
+    </button>
+  ) : null;
+  const filterDrawer = filters ? (
+    <AnimatePresence initial={false}>
+      {filtersOpen && (
+        <motion.div
+          key="filters"
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: "auto", opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          transition={{ duration: 0.25, ease: EASE }}
+          className="overflow-hidden"
+        >
+          <div className="mb-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+            {filters}
+            <div className="mt-3.5 flex items-center justify-between border-t border-zinc-200 pt-3">
+              {onClearFilters ? (
+                <button type="button" onClick={onClearFilters} className="text-[12px] font-medium text-zinc-500 underline-offset-4 hover:text-zinc-950 hover:underline">
+                  Clear all
+                </button>
+              ) : <span />}
+              <button type="button" onClick={() => setFiltersOpen(false)} className="rounded-full bg-zinc-950 px-3.5 py-1.5 text-[12px] font-semibold text-lime hover:bg-zinc-800">
+                Show {total} {total === 1 ? "listing" : "listings"}
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  ) : null;
   const agencySelect = (
-    <label className="block">
+    <label className="block min-w-0 flex-1">
       <span className="sr-only">Agency</span>
       <select
         value={agency}
@@ -676,7 +729,7 @@ export function MapFullscreen({
                 {panel === "Listings" && (
                   <div className="mt-2">
                     {statusTabs}
-                    {agencySelect}
+                    <div className="flex items-center gap-1.5">{agencySelect}{filtersButton}</div>
                     {quickChips}
                   </div>
                 )}
@@ -686,6 +739,7 @@ export function MapFullscreen({
                 data-lenis-prevent
                 className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-2"
               >
+                {panel === "Listings" && filterDrawer}
                 {panel !== "Market feed" && list(panel)}
               </div>
               {panel === "Listings" && <div className="shrink-0 border-t border-zinc-200 bg-white">{pager}</div>}
@@ -781,8 +835,9 @@ export function MapFullscreen({
                   {mobileView === "Listings" && (
                     <div className="pb-1">
                       {statusTabs}
-                      {agencySelect}
+                      <div className="flex items-center gap-1.5">{agencySelect}{filtersButton}</div>
                       {quickChips}
+                      <div className="mt-2">{filterDrawer}</div>
                     </div>
                   )}
                   {list(mobileView)}
