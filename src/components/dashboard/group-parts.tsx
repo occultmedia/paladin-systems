@@ -10,6 +10,7 @@
  */
 
 import { motion } from "framer-motion";
+import { drop, dropIn } from "@/lib/motion";
 import { ArrowUpRight, Building2, ChevronDown, ExternalLink, Layers, X } from "lucide-react";
 import { useState } from "react";
 import { ListingPhoto } from "@/components/listing-photo";
@@ -20,7 +21,6 @@ import { shortSize } from "@/lib/units";
 import { ListingPopup } from "./listing-popup";
 import { AgencyLogo, SIGNAL_COLOR, STATUS_PILL, priceShort } from "./map-shared";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 const fmt = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Aruba" });
 
@@ -270,10 +270,8 @@ export function ProjectPopup({
     <motion.div
       role="dialog"
       aria-label={detail?.project?.name ?? "Project"}
-      initial={{ opacity: 0, y: 14, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 10, scale: 0.98 }}
-      transition={{ duration: 0.32, ease: EASE }}
+      {...drop(dropIn)}
+      style={{ transformOrigin: "bottom center" }}
       className={`glass z-[6] overflow-hidden rounded-2xl bg-white! p-2 ${className}`}
     >
       <div className="relative">

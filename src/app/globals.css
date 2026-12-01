@@ -685,3 +685,24 @@ html.arrive-dark body::after {
     inset 0 1px 0 rgb(255 255 255 / 0.12),
     0 20px 50px -24px rgb(0 0 0 / 0.6);
 }
+
+/* ── Water-drop pop-in for the map's hover cards (lib/motion.ts has the same feel
+   for React cards). Mapbox positions .mapboxgl-popup with a transform, so the
+   drop plays on its content box. ─────────────────────────────────────────── */
+@keyframes baseline-drop {
+  from { opacity: 0; transform: translateY(8px) scale(0.9); filter: blur(6px); }
+  55% { opacity: 1; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mapboxgl-popup-content,
+  .leaflet-popup-content-wrapper {
+    animation: baseline-drop 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.18) both;
+    transform-origin: 50% 100%;
+  }
+  .mapboxgl-popup-anchor-top .mapboxgl-popup-content,
+  .mapboxgl-popup-anchor-top-left .mapboxgl-popup-content,
+  .mapboxgl-popup-anchor-top-right .mapboxgl-popup-content {
+    transform-origin: 50% 0;
+  }
+}

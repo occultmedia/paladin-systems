@@ -11,7 +11,8 @@
 
 import dynamic from "next/dynamic";
 import { ListingPhoto } from "@/components/listing-photo";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { DROP_SOFT, drawer, drop, panelIn, sheetIn } from "@/lib/motion";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ChevronDown, Gavel, LayoutList, Map as MapIcon, Megaphone, Pin, Plus, Search, Settings, SlidersHorizontal, X } from "lucide-react";
@@ -44,7 +45,6 @@ const PANELS: Array<{ id: FullPanel; icon: typeof Pin }> = [
   { id: "Market feed", icon: Megaphone },
 ];
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** One-tap filters above the map's list. */
 export type QuickFilter = "all" | "below" | "drops" | "new";
@@ -100,7 +100,7 @@ function Row({
       onClick={onPick}
       onMouseEnter={() => onHover(id ?? l.listing_id)}
       onMouseLeave={() => onHover(null)}
-      className={`flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-colors ${on ? "bg-zinc-950 text-white" : "hover:bg-zinc-100"}`}
+      className={`flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-[background-color,color,transform] duration-200 active:scale-[0.985] ${on ? "bg-zinc-950 text-white" : "hover:bg-zinc-100"}`}
     >
       <span className="relative shrink-0">
         {l.photo_url ? (
@@ -535,14 +535,7 @@ export function MapFullscreen({
   const filterDrawer = filters ? (
     <AnimatePresence initial={false}>
       {filtersOpen && (
-        <motion.div
-          key="filters"
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ duration: 0.25, ease: EASE }}
-          className="overflow-hidden"
-        >
+        <motion.div key="filters" {...drop(drawer)} className="overflow-hidden">
           <div className="mb-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
             {filters}
             <div className="mt-3.5 flex items-center justify-between border-t border-zinc-200 pt-3">
@@ -672,16 +665,16 @@ export function MapFullscreen({
     );
 
   return createPortal(
+    <MotionConfig reducedMotion="user">
     <AnimatePresence>
       {open && (
         <motion.div
           role="dialog"
           aria-modal="true"
           aria-label="Baseline, full-screen mode"
-          initial={{ opacity: 0, scale: 0.985 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.985 }}
-          transition={{ duration: 0.3, ease: EASE }}
+          initial={{ opacity: 0, scale: 0.97, filter: "blur(10px)" }}
+          animate={{ opacity: 1, scale: 1, filter: "blur(0px)", transition: { ...DROP_SOFT, opacity: { duration: 0.22 }, filter: { duration: 0.3 } } }}
+          exit={{ opacity: 0, scale: 0.985, filter: "blur(6px)", transition: { duration: 0.18 } }}
           className="fixed inset-0 z-[1300] flex flex-col bg-white"
         >
           {/* top bar */}
@@ -788,10 +781,7 @@ export function MapFullscreen({
                   key="details"
                   role="dialog"
                   aria-label={`${selectedTitle}, full details`}
-                  initial={{ opacity: 0, y: 16, scale: 0.985 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 12, scale: 0.99 }}
-                  transition={{ duration: 0.32, ease: EASE }}
+                  {...drop(sheetIn)}
                   className="glass absolute inset-0 z-[6] flex flex-col overflow-hidden lg:inset-y-3 lg:left-[404px] lg:right-3 lg:rounded-2xl"
                 >
                   <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/60 px-4 py-3">
@@ -824,10 +814,7 @@ export function MapFullscreen({
               {mobileView !== "Map" && (
                 <motion.div
                   key={mobileView}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 16 }}
-                  transition={{ duration: 0.25, ease: EASE }}
+                  {...drop(panelIn)}
                   ref={mobilePanelRef}
                   data-lenis-prevent
                   className="absolute inset-0 z-[4] space-y-1 overflow-y-auto overscroll-contain bg-white p-2 lg:hidden"
@@ -877,7 +864,8 @@ export function MapFullscreen({
           </nav>
         </motion.div>
       )}
-    </AnimatePresence>,
+    </AnimatePresence>
+    </MotionConfig>,
     document.body,
   );
 }

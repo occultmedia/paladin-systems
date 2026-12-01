@@ -11,6 +11,7 @@
  */
 
 import { motion } from "framer-motion";
+import { drop, dropIn } from "@/lib/motion";
 import { Bell, BellRing, CalendarPlus, ExternalLink, FileText, Gavel, MapPin, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { GrainField } from "@/components/landing/grain-field";
@@ -31,7 +32,6 @@ import {
   type Tracked,
 } from "@/lib/auctions";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 const afl = (n: number) => `Afl. ${Math.round(n).toLocaleString("en-US")}`;
 const usdShort = (n: number) => (n >= 1e6 ? `US$${(n / 1e6).toFixed(2)}M` : `US$${Math.round(n / 1000)}k`);
 
@@ -359,10 +359,8 @@ export function AuctionPopup({
     <motion.div
       role="dialog"
       aria-label={a.title}
-      initial={{ opacity: 0, y: 14, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 10, scale: 0.98 }}
-      transition={{ duration: 0.32, ease: EASE }}
+      {...drop(dropIn)}
+      style={{ transformOrigin: "bottom center" }}
       className={`glass z-[6] overflow-hidden rounded-2xl bg-white! p-4 ${className}`}
     >
       <div className="flex items-start justify-between gap-2">

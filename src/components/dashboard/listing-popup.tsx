@@ -9,6 +9,7 @@
 
 import { ListingPhoto } from "@/components/listing-photo";
 import { motion } from "framer-motion";
+import { drop, dropIn } from "@/lib/motion";
 import { ArrowUpRight, Pin, X } from "lucide-react";
 import { BAND_COLOR, confidenceBand } from "@/lib/confidence";
 import { isClosed, type Listing } from "@/lib/aruba-data";
@@ -20,7 +21,6 @@ export const usdShort = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` :
 export const kindOf = (l: Listing) =>
   l.category === "Property" ? `${l.property_type} · ${l.bedrooms} bd` : l.category === "Land" ? `Land · ${l.zoning}` : `Commercial · ${l.commercial_use}`;
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function ListingPopup({
   l,
@@ -51,10 +51,8 @@ export function ListingPopup({
       key={l.listing_id}
       role="dialog"
       aria-label={l.asset_name}
-      initial={{ opacity: 0, y: 14, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 10, scale: 0.98 }}
-      transition={{ duration: 0.32, ease: EASE }}
+      {...drop(dropIn)}
+      style={{ transformOrigin: "bottom center" }}
       className={`glass z-[6] overflow-hidden rounded-2xl bg-white! p-2 ${className}`}
     >
       <div className="relative">
