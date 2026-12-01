@@ -9,7 +9,7 @@
 
 import { Gavel } from "lucide-react";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Map, { AttributionControl, Marker, NavigationControl, Popup, type MapRef } from "react-map-gl/mapbox";
 import type { Listing, Signal } from "@/lib/aruba-data";
 import { ClusterList, HotFlame, HoverCard, PLATFORM_COLOR, PinClusterList, PinHoverCard, RentalHoverCard, SIGNAL_COLOR, SIGNAL_LABEL, pinPrice, type ArubaMapProps } from "./map-shared";
@@ -75,6 +75,80 @@ const fitPadding = (fill: boolean, edge: number) => ({
   left: fill && window.innerWidth >= 1024 ? 392 + edge : edge,
 });
 
+/**
+ * One listing pin. Memoised: hovering or picking a listing redraws only the two pins
+ * whose state changed, not every pin on the island (that redraw made the map stutter).
+ */
+const PinMarker = memo(function PinMarker({
+  l,
+  active,
+  interactive,
+  onPick,
+  onHover,
+}: {
+  l: Item;
+  active: boolean;
+  interactive: boolean;
+  onPick: (id: string) => void;
+  onHover: (id: string | null) => void;
+}) {
+  return (
+    <Marker
+      longitude={l.lng}
+      latitude={l.lat}
+      anchor="center"
+      style={{ zIndex: active ? 3 : 1 }}
+      onClick={(e) => {
+        e.originalEvent.stopPropagation();
+        onPick(l.listing_id);
+      }}
+    >
+      <span
+        className="sd-pin-wrap relative block size-[22px]"
+        onMouseEnter={() => interactive && onHover(l.listing_id)}
+        onMouseLeave={() => interactive && onHover(null)}
+      >
+        {isPin(l) && l.group_type === "project" ? (
+          <span className={`sd-pin-project${active ? " sd-pin-active" : ""}${l.agency_count > 1 ? " sd-pin-multi" : ""}`} style={{ background: "#0A0A0A", color: "#ACFA68" }}>
+            {l.unit_count}
+          </span>
+        ) : (
+          <span
+            className={`sd-pin sd-pin-${shapeOf(l)}${active ? " sd-pin-active" : ""}${isPin(l) && l.agency_count > 1 ? " sd-pin-multi" : ""}`}
+            style={{ background: SIGNAL_COLOR[l.signal] }}
+          />
+        )}
+        {l.signal === "UNDERVALUED" && <HotFlame size={11} className="pointer-events-none absolute -right-1.5 -top-2 drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)]" />}
+      </span>
+    </Marker>
+  );
+});
+
+/** A bubble of overlapping listings. Memoised for the same reason as PinMarker. */
+const ClusterMarker = memo(function ClusterMarker({ c, onPick }: { c: Cluster<Item>; onPick: (c: Cluster<Item>) => void }) {
+  return (
+    <Marker
+      longitude={c.lng}
+      latitude={c.lat}
+      anchor="center"
+      style={{ zIndex: 2 }}
+      onClick={(e) => {
+        e.originalEvent.stopPropagation();
+        onPick(c);
+      }}
+    >
+      <button
+        type="button"
+        aria-label={`${c.items.length} listings here, zoom in`}
+        className="sd-cluster"
+        style={{ width: clusterSize(c.items.length), height: clusterSize(c.items.length) }}
+      >
+        {c.items.length}
+      </button>
+    </Marker>
+  );
+});
+
 /** Phones get a map that never fills more than ~70% of the screen. */
 const interactiveHeight = (h: number) => `min(${h}px, 70svh)`;
 
@@ -122,7 +196,7 @@ export default function ArubaMapMapbox(props: ArubaMapProps) {
     () => source.map((x) => [x.lat, x.lng] as [number, number]),
     [source],
   );
-  const pointsKey = points.map((p) => p.join(",")).join("|");
+  const pointsKey = useMemo(() => points.map((p) => p.join(",")).join("|"), [points]);
 
   const pinSource = props.mode === "pins" ? props.pins : null;
   const pinPoints = useMemo(() => pinSource?.map((p): PinPoint => ({ ...p, listing_id: p.group_key })) ?? null, [pinSource]);
@@ -205,6 +279,11 @@ export default function ArubaMapMapbox(props: ArubaMapProps) {
     setOpenCluster(null);
     if (props.mode === "listings" || props.mode === "pins") props.onSelect?.(id);
   };
+  // Stable handlers for the memoised pins: they call the latest version through a ref.
+  const latest = useRef<{ pickListing: (id: string) => void; setHover: (id: string | null) => void; clickCluster: (c: Cluster<Item>) => void }>({ pickListing, setHover, clickCluster: () => {} });
+  const onPinPick = useCallback((id: string) => latest.current.pickListing(id), []);
+  const onPinHover = useCallback((id: string | null) => latest.current.setHover(id), []);
+  const onClusterPick = useCallback((c: Cluster<Item>) => latest.current.clickCluster(c), []);
   const clickCluster = (c: Cluster<Item>) => {
     const map = mapRef.current;
     if (!map) return;
@@ -215,46 +294,25 @@ export default function ArubaMapMapbox(props: ArubaMapProps) {
       map.fitBounds(b, { padding: fitPadding(fill, 70), maxZoom: CLUSTER_MAX_ZOOM + 0.4, duration: 700 });
     } else setOpenCluster(c);
   };
+  useEffect(() => {
+    latest.current = { pickListing, setHover, clickCluster };
+  });
   /** One listing: coloured by signal, shaped by category. A project shows its unit count; a home listed by several agencies gets a ring. */
-  const pin = (l: Item) => {
-    const active = selectedId === l.listing_id || hoveredId === l.listing_id;
-    return (
-      <Marker
-        key={l.listing_id}
-        longitude={l.lng}
-        latitude={l.lat}
-        anchor="center"
-        style={{ zIndex: active ? 3 : 1 }}
-        onClick={(e) => {
-          e.originalEvent.stopPropagation();
-          pickListing(l.listing_id);
-        }}
-      >
-        <span
-          className="sd-pin-wrap relative block size-[22px]"
-          onMouseEnter={() => interactive && setHover(l.listing_id)}
-          onMouseLeave={() => interactive && setHover(null)}
-        >
-          {isPin(l) && l.group_type === "project" ? (
-            <span className={`sd-pin-project${active ? " sd-pin-active" : ""}${l.agency_count > 1 ? " sd-pin-multi" : ""}`} style={{ background: "#0A0A0A", color: "#ACFA68" }}>
-              {l.unit_count}
-            </span>
-          ) : (
-            <span
-              className={`sd-pin sd-pin-${shapeOf(l)}${active ? " sd-pin-active" : ""}${isPin(l) && l.agency_count > 1 ? " sd-pin-multi" : ""}`}
-              style={{ background: SIGNAL_COLOR[l.signal] }}
-            />
-          )}
-          {l.signal === "UNDERVALUED" && <HotFlame size={11} className="pointer-events-none absolute -right-1.5 -top-2 drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)]" />}
-        </span>
-      </Marker>
-    );
-  };
+  const pin = (l: Item) => (
+    <PinMarker
+      key={l.listing_id}
+      l={l}
+      active={selectedId === l.listing_id || hoveredId === l.listing_id}
+      interactive={interactive}
+      onPick={onPinPick}
+      onHover={onPinHover}
+    />
+  );
 
   if (!TOKEN) return null;
 
   return (
-    <div data-lenis-prevent={interactive || undefined} className={`relative isolate overflow-hidden ${interactive && !fill ? "rounded-2xl border border-zinc-200" : ""}`} style={{ height: fill ? "100%" : interactiveHeight(height) }}>
+    <div data-lenis-prevent={interactive || undefined} className={`relative isolate overflow-hidden bg-[#dfe9ec] ${loaded ? "" : "animate-pulse"} ${interactive && !fill ? "rounded-2xl border border-zinc-200" : ""}`} style={{ height: fill ? "100%" : interactiveHeight(height) }}>
       <Map
         ref={mapRef}
         mapboxAccessToken={TOKEN}
@@ -269,18 +327,23 @@ export default function ArubaMapMapbox(props: ArubaMapProps) {
         pitchWithRotate={interactive}
         touchPitch={interactive}
         maxPitch={75}
+        // flat map at every zoom (no globe-to-flat switch), and the map instance is kept and
+        // reused when switching Map / Table, so the style and tiles do not load again
+        projection="mercator"
+        reuseMaps
         // Mapbox's terms need its logo and credits visible: the credits fold into a small (i)
         // button, and the logo sits bottom right, clear of the Map view's side panel.
         attributionControl={false}
         logoPosition="bottom-right"
-        style={{ width: "100%", height: "100%" }}
+        style={{ width: "100%", height: "100%", opacity: loaded ? 1 : 0, transition: "opacity 450ms ease" }}
         onLoad={(e) => {
           configure(e.target);
           syncView(e.target, true);
           setLoaded(true);
           reportViewport(e.target, false);
         }}
-        onZoom={(e) => syncView(e.target, false)}
+        // Pins regroup once a move or zoom ends, not on every step of it: regrouping mid-gesture
+        // rebuilt hundreds of pins per frame and made zooming stutter.
         onMoveEnd={(e) => {
           syncView(e.target, true);
           // Mapbox sets originalEvent only for moves made by hand
@@ -303,30 +366,7 @@ export default function ArubaMapMapbox(props: ArubaMapProps) {
         {interactive && <NavigationControl position={fill ? "bottom-right" : "top-left"} visualizePitch />}
 
         {visibleClusters.map((c) =>
-          c.items.length === 1 ? (
-            pin(c.items[0])
-          ) : (
-            <Marker
-              key={`cluster-${c.id}`}
-              longitude={c.lng}
-              latitude={c.lat}
-              anchor="center"
-              style={{ zIndex: 2 }}
-              onClick={(e) => {
-                e.originalEvent.stopPropagation();
-                clickCluster(c);
-              }}
-            >
-              <button
-                type="button"
-                aria-label={`${c.items.length} listings here, zoom in`}
-                className="sd-cluster"
-                style={{ width: clusterSize(c.items.length), height: clusterSize(c.items.length) }}
-              >
-                {c.items.length}
-              </button>
-            </Marker>
-          ),
+          c.items.length === 1 ? pin(c.items[0]) : <ClusterMarker key={`cluster-${c.id}`} c={c} onPick={onClusterPick} />,
         )}
         {/* notary auctions (Pro): a gavel pin each, above the listings */}
         {props.mode === "pins" &&

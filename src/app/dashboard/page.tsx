@@ -16,7 +16,7 @@ import { ProBadge, StandardBadge } from "@/components/pro-badge";
 import { AccessGate } from "@/components/dashboard/access-gate";
 import { MarketReportView } from "@/components/dashboard/market-report";
 import { RunLine } from "@/components/run-line";
-import { Fragment, Suspense, createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, createContext, startTransition, useCallback, useContext, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { ListingPhoto } from "@/components/listing-photo";
@@ -2063,7 +2063,8 @@ function ActiveListings({
   // Only the member's own moves narrow the list; when the map fits the pins or flies to a
   // pick by itself, the list stays on the whole island until the member moves it again.
   const onViewport = useCallback((v: { bbox: [number, number, number, number]; user: boolean }) => {
-    if (v.user) setViewport(v.bbox);
+    // a transition: the list catching up with the map never blocks the map itself
+    if (v.user) startTransition(() => setViewport(v.bbox));
   }, []);
 
   // The table scrolls sideways on narrower screens. An open listing's details
