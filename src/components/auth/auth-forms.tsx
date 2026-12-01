@@ -4,6 +4,7 @@ import { RunLine } from "@/components/run-line";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import { DROP, DROP_SOFT, drawer, drop } from "@/lib/motion";
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Mail } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { AIBadge, AIMarketScan, Spotlight, type ScanRow } from "@/components/ai/ai-visuals";
@@ -14,7 +15,6 @@ import { HEARD_FROM, REQUEST_ROLES, checkRequest, type AccessRequest, type Acces
 import { logIn, sendReset, supabase, updatePassword, type AuthResult, type Role } from "@/lib/auth";
 import { BILLING_LABEL, BILLING_ORDER, CONTACT_EMAIL, PER, PLANS, yearlySavings, type Billing } from "@/lib/site";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 /* ── layout ─────────────────────────────────────────────────────────────── */
 
@@ -43,9 +43,9 @@ export function AuthShell({
         </div>
         <motion.main
           id="main"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: EASE }}
+          initial={{ opacity: 0, y: 18, scale: 0.97, filter: "blur(10px)" }}
+          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+          transition={{ ...DROP_SOFT, opacity: { duration: 0.4 }, filter: { duration: 0.5 } }}
           className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-12"
         >
           {children}
@@ -58,7 +58,12 @@ export function AuthShell({
           aria-hidden
           className="pointer-events-none absolute inset-0 opacity-80 [background-image:radial-gradient(rgb(10_10_10/0.07)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]"
         />
-        <div className="relative flex h-full flex-col justify-center px-12 py-16 xl:px-20">
+        <motion.div
+          initial={{ opacity: 0, y: 24, scale: 0.98, filter: "blur(10px)" }}
+          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+          transition={{ ...DROP_SOFT, delay: 0.15, opacity: { duration: 0.45, delay: 0.15 }, filter: { duration: 0.55, delay: 0.15 } }}
+          className="relative flex h-full flex-col justify-center px-12 py-16 xl:px-20"
+        >
           <AIBadge />
           <h2 className="mt-6 max-w-[18ch] font-display text-[34px] font-bold leading-[1.08] tracking-tight text-zinc-950 xl:text-[40px]">
             Baseline read {total} Aruba listings this morning.
@@ -77,7 +82,7 @@ export function AuthShell({
               </li>
             ))}
           </ul>
-        </div>
+        </motion.div>
       </Spotlight>
     </div>
   );
@@ -184,9 +189,7 @@ function Notice({ result }: { result: AuthResult | null }) {
     <AnimatePresence>
       {result && !result.ok && (
         <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          exit={{ opacity: 0, height: 0 }}
+          {...drop(drawer)}
           className="overflow-hidden"
           role="alert"
         >
@@ -209,11 +212,11 @@ function Notice({ result }: { result: AuthResult | null }) {
 
 function Done({ title, body }: { title: string; body: React.ReactNode }) {
   return (
-    <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, ease: EASE }} className="text-center">
+    <motion.div initial={{ opacity: 0, scale: 0.94, y: 12, filter: "blur(8px)" }} animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }} transition={{ ...DROP_SOFT, opacity: { duration: 0.3 }, filter: { duration: 0.4 } }} className="text-center">
       <motion.span
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
-        transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.1 }}
+        transition={{ ...DROP, delay: 0.12 }}
         className="mx-auto grid size-14 place-items-center rounded-2xl bg-zinc-950 text-lime"
       >
         <Mail size={24} strokeWidth={1.75} />
@@ -431,7 +434,7 @@ export function ResetPasswordForm() {
 
   if (state === "done")
     return (
-      <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, ease: EASE }} className="text-center">
+      <motion.div initial={{ opacity: 0, scale: 0.94, y: 12, filter: "blur(8px)" }} animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }} transition={{ ...DROP_SOFT, opacity: { duration: 0.3 }, filter: { duration: 0.4 } }} className="text-center">
         <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-zinc-950 text-lime">
           <Check size={24} strokeWidth={2.2} />
         </span>
@@ -558,7 +561,7 @@ export function RequestAccessForm({ initialBilling = "monthly" }: { initialBilli
 
         <AnimatePresence initial={false}>
           {!investor && (
-            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden">
+            <motion.div {...drop(drawer)} className="overflow-hidden">
               <Field label={role === "Brokerage" ? "Brokerage you work for" : "Agency or brokerage you work for"}>
                 {(id) => <input id={id} required autoComplete="organization" value={company} onChange={(e) => setCompany(e.target.value)} className={inputCls} placeholder="Brightwater Realty" />}
               </Field>
