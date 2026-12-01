@@ -29,7 +29,7 @@ USER_AGENT_TEMPLATES = [
 VIEWPORTS = [(1280, 800), (1366, 768), (1440, 900), (1536, 864), (1680, 1050), (1920, 1080)]
 HEADERS = {"Accept-Language": "en-US,en;q=0.9", "Upgrade-Insecure-Requests": "1"}
 BLOCKED_RESOURCES = {"image", "media", "font"}
-CHALLENGE_TITLES = ("just a moment", "attention required", "captcha", "access denied")
+CHALLENGE_TITLES = ("just a moment", "attention required", "captcha", "access denied", "checking your browser")
 
 
 @dataclass
@@ -47,7 +47,10 @@ class Page:
     def is_challenge(self) -> bool:
         if self.headers.get("cf-mitigated") == "challenge":
             return True
-        return any(t in self.title.lower() for t in CHALLENGE_TITLES)
+        if any(t in self.title.lower() for t in CHALLENGE_TITLES):
+            return True
+        # a short interstitial whose <title> is just the domain (Hostinger's CDN: "Checking your browser before accessing")
+        return len(self.html) < 30_000 and "checking your browser before accessing" in self.html.lower()
 
 
 class HttpEngine:

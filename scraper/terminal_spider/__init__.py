@@ -8,6 +8,7 @@ selectors, and add the class to SPIDERS below. Nothing else changes.
 from .all_property_aruba import AllPropertyArubaSpider
 from .altovista_aruba import AltoVistaArubaSpider
 from .agency_aruba import AgencyArubaSpider
+from .aj_aruba import AjArubaSpider
 from .ben_aruba import BenArubaSpider
 from .bhhs_aruba import BhhsArubaSpider
 from .bold_aruba import BoldArubaSpider
@@ -42,6 +43,7 @@ SPIDERS: dict[str, type[BaseSpider]] = {
     JzArubaSpider.agency_id: JzArubaSpider,
     NobaArubaSpider.agency_id: NobaArubaSpider,
     EvArubaSpider.agency_id: EvArubaSpider,
+    AjArubaSpider.agency_id: AjArubaSpider,
 }
 
-__all__ = ["SPIDERS", "AgencyArubaSpider", "AllPropertyArubaSpider", "AltoVistaArubaSpider", "BhhsArubaSpider", "BoldArubaSpider", "BaseSpider", "BenArubaSpider", "CcreArubaSpider", "EvArubaSpider", "HkgArubaSpider", "IdRealtyArubaSpider", "JzArubaSpider", "NobaArubaSpider", "ColdwellBankerArubaSpider", "KWArubaSpider", "MpgArubaSpider", "RemaxArubaSpider", "SiteBlockedError", "SpiderStats", "WeichertArubaSpider"]
+__all__ = ["SPIDERS", "AgencyArubaSpider", "AjArubaSpider", "AllPropertyArubaSpider", "AltoVistaArubaSpider", "BhhsArubaSpider", "BoldArubaSpider", "BaseSpider", "BenArubaSpider", "CcreArubaSpider", "EvArubaSpider", "HkgArubaSpider", "IdRealtyArubaSpider", "JzArubaSpider", "NobaArubaSpider", "ColdwellBankerArubaSpider", "KWArubaSpider", "MpgArubaSpider", "RemaxArubaSpider", "SiteBlockedError", "SpiderStats", "WeichertArubaSpider"]
