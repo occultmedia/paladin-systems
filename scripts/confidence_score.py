@@ -151,9 +151,10 @@ def run(dry_run: bool) -> int:
     print(f"{sum(len(v) for v in changes.values())} scores changed")
 
     # Flags the scraper disagrees with: archived, yet found on the source site after the flag.
-    archived = db.select_all("property_master", "select=listing_id,archived_at,last_scraped_at&status=eq.archived")
+    archived = db.select_all("property_master", "select=id,listing_id,archived_at,last_scraped_at&status=eq.archived")
+    # property_flags points at property_master.id (property_id), not the AW- listing id
     disputed = [
-        r["listing_id"]
+        r["id"]
         for r in archived
         if r.get("archived_at") and parse_ts(r["last_scraped_at"]) > parse_ts(r["archived_at"])
     ]
@@ -167,7 +168,7 @@ def run(dry_run: bool) -> int:
     for new, ids in changes.items():
         db.patch_ids("property_master", "listing_id", ids, {"confidence_score": new, "confidence_updated_at": stamp}, "&status=eq.active")
     if disputed:
-        db.patch_ids("property_flags", "listing_id", disputed, {"disputed": True}, "&undone_at=is.null")
+        db.patch_ids("property_flags", "property_id", disputed, {"disputed": True}, "&undone_at=is.null")
     print("Done.")
     return 0
 
